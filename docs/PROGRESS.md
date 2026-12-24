@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current phase
-Phase 3 — Backend: indexer, code generation, verification, alerts, admin tx verification, shared hash test — DONE (waiting for user "OK" before Phase 4)
+Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connected to Anvil — IN PROGRESS
 
 ## Done tasks
 - Phase 0: tools checked, skeleton created, memory files, builds pass.
@@ -40,6 +40,8 @@ Phase 3 — Backend: indexer, code generation, verification, alerts, admin tx ve
 
 ## Next task
 - Wait for user "OK". Then Phase 4 (frontend): login, onboarding, admin and three role dashboards, connected to Anvil.
+- Phase 4 in progress:
+  - Backend support (migration `20261224000003_phase4.sql`): `product_sheets` table; `POST /api/products` (approved cooperative, content hash `keccak256("v1\n<name>\n<description>\n<origin>")`, new content = new version), `GET /api/products/{hash}` public; `GET /api/actors` public list of approved actors without email. Tests `backend/tests/phase4.rs` (4) pass; full `cargo test` 37 passed.
 - Phase 4 note: the admin screen needs a `forceCancelOrder` action (call `forceCancelOrder(orderId)` from the admin wallet and submit a transaction hash where the flow asks for one).
 
 ## Open problems

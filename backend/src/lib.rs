@@ -11,10 +11,12 @@ pub mod error;
 pub mod indexer;
 pub mod models;
 pub mod routes {
+    pub mod actors;
     pub mod admin;
     pub mod auth;
     pub mod codes;
     pub mod onboarding;
+    pub mod products;
     pub mod verify;
     pub mod wallet;
 }
