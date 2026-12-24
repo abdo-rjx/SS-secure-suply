@@ -73,7 +73,7 @@ Order states: Requested, Accepted, ReadyForPickup, InTransit, AwaitingReception,
 
 | Function | Caller | Precondition and effect |
 |---|---|---|
-| setActor / removeActor | admin | grant or revoke one role |
+| setActor / removeActor | admin | grant or revoke one role; a removed wallet can only be restored to the same role it had before |
 | createCarton(productHash, unitHashes) | cooperative | 1..10 hashes, none already used; carton InStock |
 | cancelCarton | origin cooperative | it is the owner and carton InStock; carton Cancelled |
 | createOrder(sender, transporter, quantity) | seller | quantity 1..10 cartons; buyer is not sender; order Requested |
@@ -88,6 +88,7 @@ Order states: Requested, Accepted, ReadyForPickup, InTransit, AwaitingReception,
 | confirmReception | buyer | AwaitingReception; cartons owner = buyer, InStock, activated; order Completed |
 | reportProblem(orderId, reasonHash) | sender, transporter or buyer | ReadyForPickup, InTransit or AwaitingReception; order Disputed, cartons Blocked |
 | resolveProblem(orderId, resume) | origin cooperative | resume restores the previous states; otherwise order and cartons Cancelled |
+| forceCancelOrder(orderId) | admin | works only if the sender, buyer, transporter or origin cooperative (when cartons are assigned) was removed, and the order is not Completed, Rejected or Cancelled; before pickup cartons return InStock; after pickup, or if the order is Disputed, cartons become Cancelled; emits history events |
 | openCarton | seller owner | activated and InStock; carton Opened, units owned individually |
 | offerUnit / cancelOffer / acceptUnit | seller owner / owner / offered seller | loose unsold units only, two-step ownership change |
 | markSold(codeHash) | seller owner | carton Opened, unit unsold, no pending offer |

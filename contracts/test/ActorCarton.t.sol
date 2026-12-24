@@ -91,6 +91,89 @@ contract ActorCartonTest is BaseTest {
         t.setActor(a, Traceability.Role.Cooperative);
     }
 
+    function test_setActor_restoresRemovedWalletToSameRole() public {
+        address a = makeAddr("restoredSeller");
+        vm.startPrank(admin);
+        t.setActor(a, Traceability.Role.Seller);
+        t.removeActor(a);
+        t.setActor(a, Traceability.Role.Seller);
+        vm.stopPrank();
+
+        assertEq(uint8(t.getRole(a)), uint8(Traceability.Role.Seller));
+        assertEq(uint8(t.lastRole(a)), uint8(Traceability.Role.Seller));
+    }
+
+    function test_setActor_revertsWhenRestoringRemovedWalletToOtherRole() public {
+        address a = makeAddr("removedCoop");
+        vm.startPrank(admin);
+        t.setActor(a, Traceability.Role.Cooperative);
+        t.removeActor(a);
+        vm.stopPrank();
+
+        vm.prank(admin);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                Traceability.RoleMismatch.selector,
+                a,
+                Traceability.Role.Cooperative,
+                Traceability.Role.Seller
+            )
+        );
+        t.setActor(a, Traceability.Role.Seller);
+
+        // the role stays None after the refused change
+        assertEq(uint8(t.getRole(a)), uint8(Traceability.Role.None));
+
+        // restoring the original role still works
+        vm.prank(admin);
+        t.setActor(a, Traceability.Role.Cooperative);
+        assertEq(uint8(t.getRole(a)), uint8(Traceability.Role.Cooperative));
+    }
+
+    function test_setActor_restoreStillRefusesWalletWithActiveRole() public {
+        address a = makeAddr("activeCoop");
+        vm.startPrank(admin);
+        t.setActor(a, Traceability.Role.Cooperative);
+        t.removeActor(a);
+        t.setActor(a, Traceability.Role.Cooperative);
+        vm.stopPrank();
+
+        vm.prank(admin);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                Traceability.ActorAlreadyHasRole.selector,
+                a,
+                Traceability.Role.Cooperative
+            )
+        );
+        t.setActor(a, Traceability.Role.Cooperative);
+    }
+
+    function test_setActor_removedWalletCannotTakeAnyOtherRole() public {
+        address a = makeAddr("removedTransporter");
+        vm.startPrank(admin);
+        t.setActor(a, Traceability.Role.Transporter);
+        t.removeActor(a);
+        vm.stopPrank();
+
+        Traceability.Role[2] memory roles = [
+            Traceability.Role.Cooperative,
+            Traceability.Role.Seller
+        ];
+        for (uint256 i; i < roles.length; ++i) {
+            vm.prank(admin);
+            vm.expectRevert(
+                abi.encodeWithSelector(
+                    Traceability.RoleMismatch.selector,
+                    a,
+                    Traceability.Role.Transporter,
+                    roles[i]
+                )
+            );
+            t.setActor(a, roles[i]);
+        }
+    }
+
     // ------------------------------------------------------------------
     // removeActor
     // ------------------------------------------------------------------

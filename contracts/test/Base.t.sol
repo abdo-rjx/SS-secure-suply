@@ -64,6 +64,7 @@ abstract contract BaseTest is Test {
     bytes32 internal constant ACTION_ORDER_COMPLETED = "ORDER_COMPLETED";
     bytes32 internal constant ACTION_PROBLEM_REPORTED = "PROBLEM_REPORTED";
     bytes32 internal constant ACTION_PROBLEM_RESOLVED = "PROBLEM_RESOLVED";
+    bytes32 internal constant ACTION_ORDER_FORCE_CANCELLED = "ORDER_FORCE_CANCELLED";
     bytes32 internal constant ACTION_CARTON_OPENED = "CARTON_OPENED";
     bytes32 internal constant ACTION_UNIT_OFFERED = "UNIT_OFFERED";
     bytes32 internal constant ACTION_UNIT_OFFER_CANCELLED = "UNIT_OFFER_CANCELLED";

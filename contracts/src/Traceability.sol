@@ -129,6 +129,8 @@ contract Traceability is Ownable2Step {
     bytes32 internal constant ACTION_PROBLEM_REPORTED = "PROBLEM_REPORTED";
     // data = abi.encode(uint256[] cartonIds, bool resume)
     bytes32 internal constant ACTION_PROBLEM_RESOLVED = "PROBLEM_RESOLVED";
+    // data = abi.encode(uint256[] cartonIds, bool cartonsCancelled)
+    bytes32 internal constant ACTION_ORDER_FORCE_CANCELLED = "ORDER_FORCE_CANCELLED";
 
     bytes32 internal constant ACTION_CARTON_OPENED = "CARTON_OPENED";
     // data = abi.encode(address to)
@@ -146,6 +148,7 @@ contract Traceability is Ownable2Step {
     error InvalidRole();
     error ActorAlreadyHasRole(address account, Role role);
     error ActorNotFound(address account);
+    error RoleMismatch(address account, Role previousRole, Role requestedRole);
     error Unauthorized(address caller, Role required);
 
     error InvalidUnitCount(uint256 count);
@@ -166,6 +169,7 @@ contract Traceability is Ownable2Step {
     error NotOrderBuyer(uint256 orderId, address caller);
     error NotOrderTransporter(uint256 orderId, address caller);
     error NotOrderParty(uint256 orderId, address caller);
+    error NoRemovedParty(uint256 orderId);
 
     error InvalidQuantity(uint256 quantity);
     error BuyerIsSender();
@@ -192,6 +196,8 @@ contract Traceability is Ownable2Step {
     uint256 public orderCount;
 
     mapping(address => Role) public roles;
+    // Last role held before removal. A removed wallet can only be restored to it.
+    mapping(address => Role) public lastRole;
     mapping(uint256 => Carton) public cartons;
     mapping(bytes32 => Unit) public units;
     mapping(uint256 => Order) public orders;
@@ -249,6 +255,10 @@ contract Traceability is Ownable2Step {
         if (role == Role.None) revert InvalidRole();
         Role current = roles[account];
         if (current != Role.None) revert ActorAlreadyHasRole(account, current);
+        Role previous = lastRole[account];
+        if (previous != Role.None && previous != role) {
+            revert RoleMismatch(account, previous, role);
+        }
         roles[account] = role;
         emit History(
             0,
@@ -267,6 +277,7 @@ contract Traceability is Ownable2Step {
         Role current = roles[account];
         if (current == Role.None) revert ActorNotFound(account);
         roles[account] = Role.None;
+        lastRole[account] = current;
         emit History(
             0,
             0,
@@ -679,6 +690,51 @@ contract Traceability is Ownable2Step {
             msg.sender,
             uint64(block.timestamp),
             abi.encode(cartonIds, resume)
+        );
+    }
+
+    /// @notice Admin cancels a stuck order when a party was removed.
+    /// @dev Works only if the sender, buyer, transporter, or the origin cooperative
+    ///      (when cartons are assigned) was removed. Completed, Rejected and Cancelled
+    ///      orders are refused. Before pickup cartons return InStock; after pickup
+    ///      (InTransit, AwaitingReception) or when Disputed cartons become Cancelled.
+    function forceCancelOrder(uint256 orderId) external onlyOwner {
+        Order storage order = _getOrder(orderId);
+        OrderState state = order.state;
+        if (
+            state == OrderState.Completed ||
+            state == OrderState.Rejected ||
+            state == OrderState.Cancelled
+        ) {
+            revert InvalidOrderState(orderId, state);
+        }
+
+        uint256[] memory cartonIds = order.cartonIds;
+        bool removed = !_isSenderRole(order.sender) ||
+            roles[order.buyer] != Role.Seller ||
+            roles[order.transporter] != Role.Transporter ||
+            (cartonIds.length > 0 && roles[order.origin] != Role.Cooperative);
+        if (!removed) revert NoRemovedParty(orderId);
+
+        bool cartonsCancelled = state == OrderState.Disputed ||
+            state == OrderState.InTransit ||
+            state == OrderState.AwaitingReception;
+        order.state = OrderState.Cancelled;
+        CartonState newCartonState = cartonsCancelled
+            ? CartonState.Cancelled
+            : CartonState.InStock;
+        for (uint256 i; i < cartonIds.length; ++i) {
+            cartons[cartonIds[i]].state = newCartonState;
+        }
+
+        emit History(
+            0,
+            orderId,
+            0,
+            ACTION_ORDER_FORCE_CANCELLED,
+            msg.sender,
+            uint64(block.timestamp),
+            abi.encode(cartonIds, cartonsCancelled)
         );
     }
 
