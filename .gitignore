@@ -1,0 +1,19 @@
+# secrets
+.env
+*.env.local
+!.env.example
+
+# foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# rust
+backend/target/
+
+# node
+frontend/node_modules/
+frontend/dist/
+
+# os / editors
+.DS_Store
