@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current phase
-Phase 2 — Backend: migrations, Google auth, wallet linking, onboarding, admin, with tests — DONE (waiting for user "OK" before Phase 3)
+Phase 3 — Backend: indexer, code generation, verification, alerts, admin tx verification, shared hash test — DONE (waiting for user "OK" before Phase 4)
 
 ## Done tasks
 - Phase 0: tools checked, skeleton created, memory files, builds pass.
@@ -25,9 +25,22 @@ Phase 2 — Backend: migrations, Google auth, wallet linking, onboarding, admin,
   - Routes: `POST /api/auth/google`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/wallet/nonce`, `POST /api/wallet/verify`, `POST /api/onboarding`, `GET /api/admin/requests`, `POST /api/admin/requests/{id}/approve`, `/reject`, `/suspend`, `GET /api/health`; CSRF middleware; CORS for `SITE_URL`.
   - Tests `backend/tests/api.rs`: 17 tests, all pass (`cargo test`). `cargo build` has 0 warnings.
   - Smoke test: binary started on `127.0.0.1:18080`, migrations applied, `GET /api/health` -> 200 `{"status":"ok"}`, `GET /api/auth/me` without cookie -> 401 `{"error":"unauthorized","message":"not_signed_in"}`.
+- Phase 3:
+  - Migration `backend/migrations/20261224000002_phase3.sql`: `indexer_state`, `chain_events` (unique `tx_hash` + `log_index`), `used_tx_hashes`, `unit_verifications`, `alerts`.
+  - `backend/src/chain.rs`: `ChainClient` trait + `RpcChain` (JSON-RPC over existing `reqwest`, no new dependency): `eth_chainId`, `owner()`, `eth_getTransactionReceipt`, `eth_blockNumber`, `eth_getLogs`, `units(bytes32)`, `cartons(uint256)`. `HistoryEvent::decode`.
+  - `backend/src/codes.rs`: 16 random bytes (`getrandom`) -> 26-char Crockford Base32; normalize input (spaces/hyphens ignored, uppercase, I/L->1, O->0); hash = keccak256 of the canonical ASCII code. `POST /api/codes/generate` returns `{codes, hashes}` once for an approved cooperative; codes are never stored or logged.
+  - Shared test vector `contracts/test/vectors/code_hash_vector.json` read by `contracts/test/HashVector.t.sol` and by the Rust test `codes::tests::shared_rust_solidity_hash_vector`.
+  - `backend/src/admin_tx.rs`: approve/suspend/reactivate verify the `tx_hash` on chain: chain id, successful receipt, contract address, sender is contract owner, `History` event with `ACTOR_SET` (approve/reactivate) or `ACTOR_REMOVED` (suspend) for the actor wallet and role. `used_tx_hashes` refuses a reused hash (`tx_hash_already_used`, 409).
+  - `POST /api/admin/requests/{id}/reactivate`: suspended actor, same wallet and role only; keeps public ID.
+  - `backend/src/verify.rs` + `POST /api/verify`: public, rate limited (60 s fixed window per IP, `VERIFY_RATE_LIMIT`, default 30 -> 429 `too_many_requests`). Reads `units` and `cartons` from the contract every time (works when the indexer is late). Result order: CANCELLED, BLOCKED, NOT_ACTIVATED, SOLD, ORIGINAL; UNKNOWN when unit does not exist. History from `chain_events`. Holder/origin show business name, public ID, role and wallet; never email.
+  - Anti-copy: sold unit verified more than `VERIFY_SOLD_THRESHOLD` (default 3) times, or any unit more than `VERIFY_ANY_THRESHOLD` (default 20) times -> `warning`/`anti_copy_alert` true and an `alerts` row.
+  - `backend/src/indexer.rs`: `poll_once` scans blocks in batches, inserts with `ON CONFLICT (tx_hash, log_index) DO NOTHING`, saves `last_block` in the same DB transaction per batch. Background loop started in `main.rs`. `main.rs` serves with `into_make_service_with_connect_info::<SocketAddr>()`.
+  - Tests: `backend/tests/common/mod.rs` (`MockChain`), `backend/tests/api.rs` updated (17 tests), `backend/tests/phase3.rs` (9 tests: verify order/precedence/no email, contract state with late indexer, rate limit 429, anti-copy thresholds, codes rules, admin tx failures, suspend/reactivate/same-role/hash reuse, indexer restart/duplicates/missed blocks). Unit tests in `chain.rs` (3) and `codes.rs` (4).
+  - `cargo test`: 33 passed, 0 failed (7 unit + 17 api + 9 phase3). `forge test`: 193 passed, 0 failed (191 + 2 HashVector). `cargo build`: 0 warnings.
 
 ## Next task
-- Wait for user "OK". Then Phase 3: indexer, code generation, verification, alerts, with a test proving Rust and Solidity produce the same hash.
+- Wait for user "OK". Then Phase 4 (frontend): login, onboarding, admin and three role dashboards, connected to Anvil.
+- Phase 4 note: the admin screen needs a `forceCancelOrder` action (call `forceCancelOrder(orderId)` from the admin wallet and submit a transaction hash where the flow asks for one).
 
 ## Open problems
 - The system PostgreSQL on localhost:5432 rejected `postgres:postgres` (password authentication failed). I did not change the system database. I verified Phase 2 with a temporary PostgreSQL cluster on port 55432 (`initdb` + `pg_ctl`, trust auth). To run the backend locally, put real credentials in `.env` `DATABASE_URL` and create the database `traceability`. To recreate a temporary test cluster:
@@ -36,7 +49,8 @@ Phase 2 — Backend: migrations, Google auth, wallet linking, onboarding, admin,
   - `createdb -h 127.0.0.1 -p 55432 -U postgres traceability`
   - `cd backend && DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability cargo test`
 - Note: `openCarton` activated guard cannot be reached through the normal flow (a seller-owned carton is always activated). It is tested with a test-only harness contract in `contracts/test/Base.t.sol` that writes storage directly. The production contract has no test hook.
-- `backend` does not yet verify the admin `tx_hash` on chain (no indexer yet). Format is checked and stored; chain verification comes in Phase 3.
+- Admin `reject` has no on-chain transaction to verify: a pending applicant has no role on chain. Approve, suspend and reactivate verify the `tx_hash` on chain. See `docs/DECISIONS.md` Phase 3.
+- `alerts` rows are stored and returned in the verify response, but there is no email or push notification to the cooperative yet (no notification service was requested).
 - `SESSION_SECRET` from the Phase 0 `.env.example` is not used (sessions are opaque random tokens stored hashed). It was removed from `.env.example` and noted in `docs/DECISIONS.md`.
 
 ## Commands that work

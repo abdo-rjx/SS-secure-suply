@@ -108,6 +108,7 @@ Ownership changes only when the receiver confirms. Every state change emits a hi
 - Results, first match wins: UNKNOWN (counterfeit), CANCELLED, BLOCKED, NOT_ACTIVATED (suspicious), SOLD (warn: may be a copy), ORIGINAL (show holder).
 - Anti-copy alert: a sold unit verified more than 3 times, or any unit more than 20 times, shows a warning and notifies the cooperative. Make thresholds configurable. No GPS tracking.
 - Public responses show business names and IDs, never emails or phone numbers.
+- Admin reactivation (added by the user during Phase 3): the admin can reactivate a suspended actor, with the same role only, by sending the on-chain role transaction from the admin wallet; the transaction hash is verified on chain like approve and suspend.
 
 # 7. FRONTEND AND DESIGN
 Direction: "living ledger", premium and calm. Deep green-black `#0B1F1A`, warm sand `#F2E9D8`, argan gold `#D9A441`, success `#2FA36B`, danger `#D9534F`. Headings "Fraunces", text "Inter". Light and dark themes with readable contrast.
