@@ -123,6 +123,21 @@ async fn product_sheet_create_is_content_addressed_and_public(pool: PgPool) {
     assert_eq!(status, StatusCode::CREATED);
     assert_ne!(v2["content_hash"], sheet["content_hash"]);
 
+    // Public list for this cooperative shows both versions, newest first.
+    let (status, _, listed) = common::send(
+        &app,
+        get_req(
+            "/api/products?cooperative=0x00000000000000000000000000000000000000a2",
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{listed}");
+    assert_eq!(listed["products"].as_array().unwrap().len(), 2);
+    let (status, _, res) = common::send(&app, get_req("/api/products?cooperative=nope", None)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(res["message"], "invalid_address");
+
     // Public lookup needs no session.
     let (status, _, found) =
         common::send(&app, get_req(&format!("/api/products/{expected}"), None)).await;

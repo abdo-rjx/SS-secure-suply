@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current phase
-Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connected to Anvil — IN PROGRESS
+Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connected to Anvil — DONE (waiting for user "OK" before Phase 5)
 
 ## Done tasks
 - Phase 0: tools checked, skeleton created, memory files, builds pass.
@@ -37,12 +37,26 @@ Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connec
   - `backend/src/indexer.rs`: `poll_once` scans blocks in batches, inserts with `ON CONFLICT (tx_hash, log_index) DO NOTHING`, saves `last_block` in the same DB transaction per batch. Background loop started in `main.rs`. `main.rs` serves with `into_make_service_with_connect_info::<SocketAddr>()`.
   - Tests: `backend/tests/common/mod.rs` (`MockChain`), `backend/tests/api.rs` updated (17 tests), `backend/tests/phase3.rs` (9 tests: verify order/precedence/no email, contract state with late indexer, rate limit 429, anti-copy thresholds, codes rules, admin tx failures, suspend/reactivate/same-role/hash reuse, indexer restart/duplicates/missed blocks). Unit tests in `chain.rs` (3) and `codes.rs` (4).
   - `cargo test`: 33 passed, 0 failed (7 unit + 17 api + 9 phase3). `forge test`: 193 passed, 0 failed (191 + 2 HashVector). `cargo build`: 0 warnings.
+- Phase 4:
+  - Backend support (migration `backend/migrations/20261224000003_phase4.sql`): `product_sheets` table; `POST /api/products` (approved cooperative, content hash `keccak256("v1\n<name>\n<description>\n<origin>")`, new content = new version), `GET /api/products?cooperative=...` and `GET /api/products/{hash}` public; `GET /api/actors` public list of approved actors without email. Tests `backend/tests/phase4.rs` (4).
+  - Frontend dependencies added with exact versions: wagmi 3.7.12, viem 2.58.15, @tanstack/react-query 5.108.9, motion 15.0.3, lenis 1.3.32, qrcode 1.5.4, html5-qrcode 2.3.9, @types/qrcode 1.5.6 (React 19.3.1, Vite 8.4.6, TypeScript 7.1.2, Tailwind 4.3.5 unchanged).
+  - Frontend source: `src/config.ts` (Anvil chain from env, wagmi config), `src/api.ts` (fetch with cookies + CSRF, French error messages), `src/abi.ts` (generated from contract artifact), `src/chain.ts` (chain reads, labels), `src/useChainData.ts` (5 s polling + actors), `src/wallet-ui.tsx` (MetaMask connect, network check/switch/add chain, tx states, French contract error messages), `src/action.tsx`, `src/ui.tsx`, pages `Auth.tsx`, `AdminDashboard.tsx`, `CooperativeDashboard.tsx`, `TransporterDashboard.tsx`, `SellerDashboard.tsx`, `OrderParts.tsx`, `App.tsx`, `main.tsx`.
+  - Login with Google Identity Services (ID token -> `POST /api/auth/google`), wallet link by signing the backend EIP-4361 message with `personal_sign`, onboarding form with the three roles, pending/rejected/suspended status page.
+  - Admin dashboard: requests by status (pending/approved/suspended/rejected/all); approve calls `setActor` in MetaMask then sends the tx hash to `POST /api/admin/requests/{id}/approve`; reject with optional reason (no tx); suspend calls `removeActor` then POST suspend; reactivate calls `setActor` with the same role then POST reactivate; orders section lists active on-chain orders and calls `forceCancelOrder(orderId)`.
+  - Cooperative dashboard: product sheets (create/list), create carton (POST `/api/codes/generate`, then `createCarton`; codes shown once in a modal, never logged, discarded if the tx fails), cancel carton, sender order actions (accept with exact carton selection, reject, release), dispute resolution.
+  - Transporter dashboard: decline transport, confirm pickup, add logistic step (type + place, 64-byte check), confirm delivery, report problem.
+  - Seller dashboard: create order (approved sender + transporter selects from `/api/actors`), buyer actions (cancel, confirm reception), resale sender actions, open received carton, list units with mark sold / offer / cancel offer / accept offered unit, report problem.
+  - All data is read from the Anvil contract with viem and from the backend; no mock data. Contract writes are signed by the user in MetaMask; the backend holds no private key.
+  - `contracts/foundry.toml`: enabled `optimizer = true`, `optimizer_runs = 200` (build setting only). Unoptimized runtime bytecode exceeded 24,576 bytes and could not deploy on default Anvil. After the change: runtime 15,892 B, initcode 16,165 B, `forge test` still 193 passed.
+  - Checks: `cd frontend && npm run build` passes (Vite warning only about a chunk > 500 kB); `npm run dev` on 127.0.0.1:5173 serves HTTP 200; `forge test` 193 passed; `cargo build` 0 warnings; `cargo test` 37 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4). Real Anvil smoke test with viem: deployed contract, ran a full flow with cast (actors, carton, order, pickup, reception, open, mark sold), then viem reads returned `counts 1 1 carton 1 state 3 activated true units 1 order 1 state 5 unit sold true`.
 
 ## Next task
-- Wait for user "OK". Then Phase 4 (frontend): login, onboarding, admin and three role dashboards, connected to Anvil.
-- Phase 4 in progress:
-  - Backend support (migration `20261224000003_phase4.sql`): `product_sheets` table; `POST /api/products` (approved cooperative, content hash `keccak256("v1\n<name>\n<description>\n<origin>")`, new content = new version), `GET /api/products/{hash}` public; `GET /api/actors` public list of approved actors without email. Tests `backend/tests/phase4.rs` (4) pass; full `cargo test` 37 passed.
-- Phase 4 note: the admin screen needs a `forceCancelOrder` action (call `forceCancelOrder(orderId)` from the admin wallet and submit a transaction hash where the flow asks for one).
+- Wait for user "OK". Then Phase 5: public verification page, QR generation and scanning.
+- How to test Phase 4 by hand:
+  1. Copy `.env.example` to `.env` and fill backend values (`DATABASE_URL`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAIL`, `SITE_URL=http://localhost:5173`, `RPC_URL=http://127.0.0.1:8545`, `CONTRACT_ADDRESS`) and frontend values (`VITE_API_URL=http://localhost:8080`, `VITE_RPC_URL=http://127.0.0.1:8545`, `VITE_CHAIN_ID=31337`, `VITE_CONTRACT_ADDRESS`, `VITE_GOOGLE_CLIENT_ID`). For plain HTTP dev you can set `COOKIE_SECURE=false`.
+  2. Start Anvil on 8545 (default), deploy: `cd contracts && export PATH="$HOME/.foundry/bin:$PATH" && forge create src/Traceability.sol:Traceability --private-key <anvil-key> --rpc-url http://127.0.0.1:8545 --broadcast --constructor-args <owner-address>`; use the `Deployed to` address for `CONTRACT_ADDRESS` and `VITE_CONTRACT_ADDRESS`.
+  3. Create the database `traceability`, start backend: `cd backend && DATABASE_URL=... GOOGLE_CLIENT_ID=... ADMIN_EMAIL=... CONTRACT_ADDRESS=... cargo run`.
+  4. Start frontend: `cd frontend && npm run dev`. Open http://localhost:5173, sign in with the admin Google account, connect MetaMask on Anvil (chain 31337; use the deployer account as contract owner), then sign in other Google accounts, link Anvil test accounts, onboard, approve, and run the cooperative -> transporter -> seller flow.
 
 ## Open problems
 - The system PostgreSQL on localhost:5432 rejected `postgres:postgres` (password authentication failed). I did not change the system database. I verified Phase 2 with a temporary PostgreSQL cluster on port 55432 (`initdb` + `pg_ctl`, trust auth). To run the backend locally, put real credentials in `.env` `DATABASE_URL` and create the database `traceability`. To recreate a temporary test cluster:
@@ -54,6 +68,8 @@ Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connec
 - Admin `reject` has no on-chain transaction to verify: a pending applicant has no role on chain. Approve, suspend and reactivate verify the `tx_hash` on chain. See `docs/DECISIONS.md` Phase 3.
 - `alerts` rows are stored and returned in the verify response, but there is no email or push notification to the cooperative yet (no notification service was requested).
 - `SESSION_SECRET` from the Phase 0 `.env.example` is not used (sessions are opaque random tokens stored hashed). It was removed from `.env.example` and noted in `docs/DECISIONS.md`.
+- Phase 4 not checked in a browser: Google sign-in (needs a real OAuth client id) and MetaMask transactions (needs the user's extension) were not exercised here. The frontend builds, the dev server starts, and the viem chain read path was tested against a real Anvil contract. Live backend `RpcChain`/indexer against Anvil is also still not checked.
+- Frontend has no URL router yet (not in the locked stack); pages render from session/actor status. Phase 5 will add the `/verifier#<code>` public page.
 
 ## Commands that work
 - `export PATH="$HOME/.foundry/bin:$PATH"`
@@ -63,4 +79,6 @@ Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connec
 - `cd backend && DATABASE_URL=... cargo test` (needs PostgreSQL and the target database)
 - `cd backend && DATABASE_URL=... GOOGLE_CLIENT_ID=... ADMIN_EMAIL=... cargo run`
 - `cd frontend && npm run build`
+- `cd frontend && npm run dev` (open http://localhost:5173)
+- `cd contracts && forge create src/Traceability.sol:Traceability --private-key <key> --rpc-url http://127.0.0.1:8545 --broadcast --constructor-args <owner>` (after `anvil`)
 - PostgreSQL is active on localhost:5432 (password for user postgres is not known to me).

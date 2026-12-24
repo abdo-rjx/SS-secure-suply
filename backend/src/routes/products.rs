@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use alloy_primitives::keccak256;
@@ -8,6 +8,7 @@ use sqlx::FromRow;
 use crate::auth::session::{actor_for_user, CurrentUser};
 use crate::error::AppError;
 use crate::state::AppState;
+use crate::wallet_msg::normalize_address;
 
 pub const MAX_NAME: usize = 120;
 pub const MAX_DESCRIPTION: usize = 2000;
@@ -97,6 +98,36 @@ pub async fn create(
         StatusCode::OK
     };
     Ok((status, Json(sheet)))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ProductListQuery {
+    pub cooperative: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ProductListResponse {
+    pub products: Vec<ProductSheet>,
+}
+
+/// Public list of product sheets, optionally filtered by cooperative wallet.
+pub async fn list(
+    State(state): State<AppState>,
+    Query(query): Query<ProductListQuery>,
+) -> Result<Json<ProductListResponse>, AppError> {
+    let cooperative = match query.cooperative.as_deref().map(str::trim) {
+        Some(v) if !v.is_empty() => Some(normalize_address(v)?),
+        _ => None,
+    };
+    let rows = sqlx::query_as::<_, ProductSheet>(
+        "SELECT id, cooperative_address, name, description, origin, content_hash, created_at \
+         FROM product_sheets WHERE ($1::text IS NULL OR cooperative_address = $1) \
+         ORDER BY created_at DESC, id DESC",
+    )
+    .bind(&cooperative)
+    .fetch_all(&state.pool)
+    .await?;
+    Ok(Json(ProductListResponse { products: rows }))
 }
 
 /// Public product sheet lookup by hash.

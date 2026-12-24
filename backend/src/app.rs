@@ -93,7 +93,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/wallet/verify", post(wallet::verify))
         .route("/api/onboarding", post(onboarding::apply))
         .route("/api/codes/generate", post(codes::generate))
-        .route("/api/products", post(products::create))
+        .route("/api/products", post(products::create).get(products::list))
         .route("/api/products/{hash}", get(products::get))
         .route("/api/actors", get(actors::list))
         .route("/api/verify", post(verify::verify))
