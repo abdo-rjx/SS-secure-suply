@@ -1,23 +1,28 @@
 # PROGRESS
 
 ## Current phase
-Phase 0 — Setup — DONE (waiting for user "OK" before Phase 1)
+Phase 1 — Smart contract and tests — DONE (waiting for user "OK" before Phase 2)
 
 ## Done tasks
-- Created memory files (`docs/SPEC.md`, `docs/PROGRESS.md`, `docs/DECISIONS.md`).
-- Checked tools: forge/anvil/cast 1.11.0 (installed via foundryup), cargo/rustc 1.97.1, node 22.23.4, npm 10.9.9, psql 18.3 (server active), git 2.56.1, solc 0.8.39.
-- Created `/contracts` (Foundry skeleton with forge-std + Counter sample), `/backend` (Rust crate skeleton), `/frontend` (Vite + React + TS + Tailwind v4 skeleton).
-- Root `.gitignore`, `.env.example`.
-- `forge test` PASS (2 tests), `cargo build` PASS, `npm run build` PASS.
+- Phase 0: tools checked, skeleton created, memory files, builds pass.
+- Phase 1:
+  - Removed Counter sample.
+  - Installed OpenZeppelin Contracts v5.7.0 (commit cab19933c33c2ad1d4c7a84864a3601dddfd16f3) in `contracts/lib/openzeppelin-contracts` (no `.git`).
+  - Pinned solc 0.8.39 and remapping in `contracts/foundry.toml`.
+  - Added the user's extra rules to `docs/SPEC.md` section 5 and to `docs/DECISIONS.md`.
+  - Wrote `contracts/src/Traceability.sol` (Ownable2Step, roles, cartons, orders, disputes, units, History event).
+  - Wrote tests: `Base.t.sol` (fixtures + test-only harness), `ActorCarton.t.sol` (28), `Order.t.sol` (75), `Dispute.t.sol` (22), `Unit.t.sol` (35), `Flow.t.sol` (5). 165 tests.
 
 ## Next task
-- Phase 1: smart contract and tests.
+- Wait for user "OK". Then Phase 2: migrations, Google auth, wallet linking, onboarding, admin, with tests.
 
 ## Open problems
 - None.
+- Note: `openCarton` activated guard cannot be reached through the normal flow (a seller-owned carton is always activated). It is tested with a test-only harness contract in `contracts/test/Base.t.sol` that writes storage directly. The production contract has no test hook.
 
 ## Commands that work
 - `export PATH="$HOME/.foundry/bin:$PATH"`
+- `cd contracts && forge build`
 - `cd contracts && forge test`
 - `cd backend && cargo build`
 - `cd frontend && npm run build`

@@ -92,6 +92,10 @@ Order states: Requested, Accepted, ReadyForPickup, InTransit, AwaitingReception,
 | offerUnit / cancelOffer / acceptUnit | seller owner / owner / offered seller | loose unsold units only, two-step ownership change |
 | markSold(codeHash) | seller owner | carton Opened, unit unsold, no pending offer |
 
+Additional rules (added by the user during Phase 1):
+- In `createOrder`, the sender must be an approved cooperative or seller, and the transporter must be an approved transporter.
+- `acceptOrder`, `releaseToTransporter` and the confirm functions must fail if a party to the order has been removed.
+
 Ownership changes only when the receiver confirms. Every state change emits a history event with carton ID or code hash, order ID, action, actor and block time. No unbounded loops. Nothing is ever deleted.
 
 # 6. BACKEND
