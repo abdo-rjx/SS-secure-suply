@@ -37,11 +37,19 @@ async fn run() -> Result<(), String> {
         .map_err(|e| format!("migration failed: {e}"))?;
 
     let state = AppState::new(pool, config);
+    let indexer_state = state.clone();
+    tokio::spawn(async move {
+        backend::indexer::run_loop(indexer_state).await;
+    });
+
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))
         .await
         .map_err(|e| format!("cannot bind 127.0.0.1:{port}: {e}"))?;
     eprintln!("backend listening on http://127.0.0.1:{port}");
-    axum::serve(listener, build_router(state))
-        .await
-        .map_err(|e| format!("server error: {e}"))
+    axum::serve(
+        listener,
+        build_router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .await
+    .map_err(|e| format!("server error: {e}"))
 }

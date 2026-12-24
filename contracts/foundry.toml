@@ -6,6 +6,7 @@ solc = "0.8.39"
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
 ]
+fs_permissions = [{ access = "read", path = "./test/vectors" }]
 
 [fmt]
 line_length = 100

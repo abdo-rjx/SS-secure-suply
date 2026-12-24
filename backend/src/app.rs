@@ -1,4 +1,7 @@
-use axum::extract::{Request, State};
+use std::net::SocketAddr;
+
+use axum::extract::connect_info::MockConnectInfo;
+use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{header, HeaderName, HeaderValue, Method};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -8,7 +11,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::auth::session::{cookie_value, csrf_matches, load_session_user, COOKIE_SID, CSRF_HEADER};
 use crate::error::AppError;
-use crate::routes::{admin, auth, onboarding, wallet};
+use crate::routes::{admin, auth, codes, onboarding, verify, wallet};
 use crate::state::AppState;
 
 pub async fn health() -> Json<serde_json::Value> {
@@ -44,6 +47,30 @@ pub async fn csrf_middleware(
     Ok(next.run(req).await)
 }
 
+/// Rate limit for the public verify route, per client IP.
+pub async fn verify_rate_limit(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Result<Response, AppError> {
+    if req.method() == Method::POST && req.uri().path() == "/api/verify" {
+        let ip = req
+            .extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|c| c.0.ip().to_string())
+            .or_else(|| {
+                req.extensions()
+                    .get::<MockConnectInfo<SocketAddr>>()
+                    .map(|c| c.0.ip().to_string())
+            })
+            .unwrap_or_else(|| "unknown".to_string());
+        state
+            .rate_limiter
+            .check(&ip, state.config.verify_rate_limit)?;
+    }
+    Ok(next.run(req).await)
+}
+
 pub fn build_router(state: AppState) -> Router {
     let origin = state
         .config
@@ -65,10 +92,14 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/wallet/nonce", post(wallet::nonce))
         .route("/api/wallet/verify", post(wallet::verify))
         .route("/api/onboarding", post(onboarding::apply))
+        .route("/api/codes/generate", post(codes::generate))
+        .route("/api/verify", post(verify::verify))
         .route("/api/admin/requests", get(admin::list))
         .route("/api/admin/requests/{id}/approve", post(admin::approve))
         .route("/api/admin/requests/{id}/reject", post(admin::reject))
         .route("/api/admin/requests/{id}/suspend", post(admin::suspend))
+        .route("/api/admin/requests/{id}/reactivate", post(admin::reactivate))
+        .layer(middleware::from_fn_with_state(state.clone(), verify_rate_limit))
         .layer(middleware::from_fn_with_state(state.clone(), csrf_middleware))
         .layer(cors)
         .with_state(state)

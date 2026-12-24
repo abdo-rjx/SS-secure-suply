@@ -9,10 +9,11 @@ use serde_json::{json, Value};
 use sqlx::PgPool;
 use tower::ServiceExt;
 
+mod common;
+
 const TEST_KID: &str = "test-key";
 const TEST_CLIENT_ID: &str = "test-client-id.apps.googleusercontent.com";
 const TEST_ADMIN_EMAIL: &str = "admin@example.com";
-const TEST_N: &str = "mMdXhEstkVNo-RoZVr57gkVqgzknUZu26JIldo1zanMyEiTrXQcrWNIULPcm0beDcOjRKsVTtHqRFs3PWoXBSN9LKDRxYZAR45MZOLkqKvdRNRkTAfJ0VKapfytEhujRCWk-k0xmpOEUPWQJwwFMZ_dq3XUuQLTehHp6U4oGUfPdF8yjeIdDJE070Yh4OOlHqzZBYXfaAd5hcRxLv1cxZ7Ch2176YxAs47yTeRLofj35Ij4mdNuwta5hZOmNQgKpQ6zeABhKf3XBDlZIDWurl6ibI4MzEIHRe3wtJbagn38fvgPm-N8uQ_4PHWu3NYZ-OjyO0DPWMXlGTi6Z0WvcxQ";
 
 const TEST_RSA_PEM: &str = "-----BEGIN PRIVATE KEY-----
 MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCYx1eESy2RU2j5
@@ -44,31 +45,10 @@ fChKDxEtkv13b/s3b1nN0sWT+V8CmfKHcOQ6bG5nuSVzxWe8YH+JdkpGKhWDBggL
 -----END PRIVATE KEY-----";
 
 const TX1: &str = "0x1111111111111111111111111111111111111111111111111111111111111111";
-const TX2: &str = "0x2222222222222222222222222222222222222222222222222222222222222222";
 
 fn test_state(pool: PgPool) -> AppState {
-    let config = Config {
-        database_url: String::new(),
-        google_client_id: TEST_CLIENT_ID.to_string(),
-        google_jwks_url: "http://127.0.0.1:1/certs".to_string(),
-        admin_email: TEST_ADMIN_EMAIL.to_string(),
-        site_url: "http://localhost:5173".to_string(),
-        chain_id: 31337,
-        // Plain HTTP in tests; production default is true.
-        cookie_secure: false,
-    };
-    let state = AppState::new(pool, config);
-    // Rebuild the Google verifier with the static test key so no HTTP call is needed.
-    let google = backend::auth::google::GoogleVerifier::new(
-        TEST_CLIENT_ID.to_string(),
-        "http://127.0.0.1:1/certs".to_string(),
-    )
-    .with_rsa_key(TEST_KID, TEST_N, "AQAB");
-    AppState {
-        pool: state.pool,
-        config: state.config,
-        google: std::sync::Arc::new(google),
-    }
+    let chain = std::sync::Arc::new(common::MockChain::new());
+    common::state_with_config(pool, chain, common::test_config())
 }
 
 fn test_app(pool: PgPool) -> Router {
@@ -310,25 +290,11 @@ async fn google_login_creates_user_and_sets_cookies(pool: PgPool) {
 #[sqlx::test(migrations = "./migrations")]
 async fn google_login_sets_secure_cookie_in_production_mode(pool: PgPool) {
     let config = Config {
-        database_url: String::new(),
-        google_client_id: TEST_CLIENT_ID.to_string(),
-        google_jwks_url: "http://127.0.0.1:1/certs".to_string(),
-        admin_email: TEST_ADMIN_EMAIL.to_string(),
-        site_url: "http://localhost:5173".to_string(),
-        chain_id: 31337,
         cookie_secure: true,
+        ..common::test_config()
     };
-    let state = AppState::new(pool, config);
-    let google = backend::auth::google::GoogleVerifier::new(
-        TEST_CLIENT_ID.to_string(),
-        "http://127.0.0.1:1/certs".to_string(),
-    )
-    .with_rsa_key(TEST_KID, TEST_N, "AQAB");
-    let app = build_router(AppState {
-        pool: state.pool,
-        config: state.config,
-        google: std::sync::Arc::new(google),
-    });
+    let chain = std::sync::Arc::new(common::MockChain::new());
+    let app = build_router(common::state_with_config(pool, chain, config));
     let token = google_token("sub-secure", "secure@example.com", "Secure", true);
     let (status, headers, _) = send(
         &app,
@@ -877,7 +843,12 @@ async fn admin_login_is_admin(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
-    let app = test_app(pool.clone());
+    let chain = std::sync::Arc::new(common::MockChain::new());
+    let app = build_router(common::state_with_config(
+        pool.clone(),
+        chain.clone(),
+        common::test_config(),
+    ));
     let (admin, _) = login(&app, "sub-admin", TEST_ADMIN_EMAIL, "Admin").await;
 
     let (_, _, coop1) = pending_actor(
@@ -940,14 +911,43 @@ async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
         assert_eq!(res["message"], "invalid_tx_hash");
     }
 
-    // Approve each role; public IDs count per role.
+    // Approve each role; public IDs count per role. Each approval uses its own
+    // on-chain transaction for the actor wallet and role.
+    let wallet_of = |actor: &Value| actor["wallet_address"].as_str().unwrap().to_string();
     let approvals = [
-        (c1_id, TX1, "COOP-001"),
-        (coop2["id"].as_i64().unwrap(), TX2, "COOP-002"),
-        (trn["id"].as_i64().unwrap(), TX1, "TRN-001"),
-        (sel["id"].as_i64().unwrap(), TX1, "SEL-001"),
+        (
+            c1_id,
+            common::tx_hash(1),
+            "COOP-001",
+            wallet_of(&coop1),
+            1u8,
+        ),
+        (
+            coop2["id"].as_i64().unwrap(),
+            common::tx_hash(2),
+            "COOP-002",
+            wallet_of(&coop2),
+            1u8,
+        ),
+        (
+            trn["id"].as_i64().unwrap(),
+            common::tx_hash(3),
+            "TRN-001",
+            wallet_of(&trn),
+            2u8,
+        ),
+        (
+            sel["id"].as_i64().unwrap(),
+            common::tx_hash(4),
+            "SEL-001",
+            wallet_of(&sel),
+            3u8,
+        ),
     ];
-    for (id, tx_hash, expected_id) in approvals {
+    for (_, tx_hash, _, wallet, role) in &approvals {
+        chain.add_actor_tx(tx_hash, "ACTOR_SET", wallet, *role);
+    }
+    for (id, tx_hash, expected_id, _, _) in &approvals {
         let (status, _, res) = send(
             &app,
             post_req(
@@ -960,8 +960,8 @@ async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
         .await;
         assert_eq!(status, StatusCode::OK, "{res}");
         assert_eq!(res["status"], "approved");
-        assert_eq!(res["public_id"], expected_id);
-        assert_eq!(res["tx_hash"], tx_hash);
+        assert_eq!(res["public_id"], *expected_id);
+        assert_eq!(res["tx_hash"], tx_hash.as_str());
         assert!(res["reviewed_at"].is_string());
         assert!(res["reviewed_by"].is_string());
     }
@@ -971,7 +971,7 @@ async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
         &app,
         post_req(
             &format!("/api/admin/requests/{c1_id}/approve"),
-            &json!({ "tx_hash": TX1 }),
+            &json!({ "tx_hash": common::tx_hash(1) }),
             Some(&admin),
             Some(&admin.csrf),
         ),
@@ -985,7 +985,7 @@ async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
         &app,
         post_req(
             "/api/admin/requests/9999/approve",
-            &json!({ "tx_hash": TX1 }),
+            &json!({ "tx_hash": common::tx_hash(1) }),
             Some(&admin),
             Some(&admin.csrf),
         ),
@@ -1015,7 +1015,12 @@ async fn admin_approve_assigns_public_ids_and_validates_tx_hash(pool: PgPool) {
 
 #[sqlx::test(migrations = "./migrations")]
 async fn admin_reject_and_suspend_rules(pool: PgPool) {
-    let app = test_app(pool);
+    let chain = std::sync::Arc::new(common::MockChain::new());
+    let app = build_router(common::state_with_config(
+        pool,
+        chain.clone(),
+        common::test_config(),
+    ));
     let (admin, _) = login(&app, "sub-admin", TEST_ADMIN_EMAIL, "Admin").await;
 
     let (_, _, a) = pending_actor(
@@ -1119,17 +1124,22 @@ async fn admin_reject_and_suspend_rules(pool: PgPool) {
         &test_key(16),
     )
     .await;
+    let s_wallet = s["wallet_address"].as_str().unwrap().to_string();
+    let approve_tx = common::tx_hash(5);
+    let suspend_tx = common::tx_hash(6);
+    chain.add_actor_tx(&approve_tx, "ACTOR_SET", &s_wallet, 3);
+    chain.add_actor_tx(&suspend_tx, "ACTOR_REMOVED", &s_wallet, 3);
     let (status, _, res) = send(
         &app,
         post_req(
             &format!("/api/admin/requests/{}/approve", s["id"].as_i64().unwrap()),
-            &json!({ "tx_hash": TX1 }),
+            &json!({ "tx_hash": approve_tx }),
             Some(&admin),
             Some(&admin.csrf),
         ),
     )
     .await;
-    assert_eq!(status, StatusCode::OK);
+    assert_eq!(status, StatusCode::OK, "{res}");
     assert_eq!(res["public_id"], "SEL-001");
 
     // Suspend an approved request with a new transaction hash.
@@ -1138,7 +1148,7 @@ async fn admin_reject_and_suspend_rules(pool: PgPool) {
         &app,
         post_req(
             &format!("/api/admin/requests/{sid}/suspend"),
-            &json!({ "tx_hash": TX2 }),
+            &json!({ "tx_hash": suspend_tx }),
             Some(&admin),
             Some(&admin.csrf),
         ),
@@ -1147,7 +1157,7 @@ async fn admin_reject_and_suspend_rules(pool: PgPool) {
     assert_eq!(status, StatusCode::OK, "{res}");
     assert_eq!(res["status"], "suspended");
     assert_eq!(res["public_id"], "SEL-001");
-    assert_eq!(res["tx_hash"], TX2);
+    assert_eq!(res["tx_hash"], suspend_tx.as_str());
 
     // Suspending twice is a conflict; approving a suspended request is too.
     let (status, _, _) = send(

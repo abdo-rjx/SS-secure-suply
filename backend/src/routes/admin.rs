@@ -4,11 +4,10 @@ use serde::Serialize;
 use sqlx::FromRow;
 use uuid::Uuid;
 
+use crate::admin_tx::{verify_admin_tx, AdminAction};
 use crate::auth::session::AdminUser;
 use crate::error::AppError;
-use crate::models::{
-    ActorRow, AdminActorView, AdminListQuery, RejectRequest, TxHashRequest,
-};
+use crate::models::{ActorRow, AdminActorView, AdminListQuery, RejectRequest, TxHashRequest};
 use crate::state::AppState;
 use crate::wallet_msg::normalize_tx_hash;
 
@@ -103,8 +102,30 @@ async fn lock_request(
     )
     .bind(id)
     .fetch_optional(&mut **tx)
-        .await?
-        .ok_or_else(|| AppError::not_found("request_not_found"))
+    .await?
+    .ok_or_else(|| AppError::not_found("request_not_found"))
+}
+
+/// Record an admin transaction hash. A hash can be used once only.
+async fn record_tx_hash(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    tx_hash: &str,
+    actor_request_id: i64,
+    action: &str,
+) -> Result<(), AppError> {
+    let res = sqlx::query(
+        "INSERT INTO used_tx_hashes (tx_hash, actor_request_id, action) VALUES ($1, $2, $3) \
+         ON CONFLICT (tx_hash) DO NOTHING",
+    )
+    .bind(tx_hash)
+    .bind(actor_request_id)
+    .bind(action)
+    .execute(&mut **tx)
+    .await?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::conflict("tx_hash_already_used"));
+    }
+    Ok(())
 }
 
 pub async fn approve(
@@ -119,6 +140,16 @@ pub async fn approve(
     if actor.status != "pending" {
         return Err(AppError::conflict("invalid_status"));
     }
+    verify_admin_tx(
+        &state,
+        &tx_hash,
+        AdminAction::Approve,
+        &actor.wallet_address,
+        &actor.role,
+    )
+    .await?;
+    record_tx_hash(&mut tx, &tx_hash, id, AdminAction::Approve.name()).await?;
+
     let prefix = ROLE_PREFIXES
         .iter()
         .find(|(role, _)| *role == actor.role)
@@ -138,16 +169,18 @@ pub async fn approve(
          RETURNING id, user_id, role, business_name, wallet_address, status, public_id, \
          reject_reason, tx_hash, created_at, updated_at, reviewed_at, reviewed_by",
     )
-        .bind(id)
-        .bind(&public_id)
-        .bind(&tx_hash)
-        .bind(admin.0.user.id)
-        .fetch_one(&mut *tx)
-        .await?;
+    .bind(id)
+    .bind(&public_id)
+    .bind(&tx_hash)
+    .bind(admin.0.user.id)
+    .fetch_one(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(Json(updated))
 }
 
+/// Reject a pending request. A pending applicant has no role on chain, so there is
+/// no on-chain transaction to verify for this action.
 pub async fn reject(
     State(state): State<AppState>,
     admin: AdminUser,
@@ -171,11 +204,11 @@ pub async fn reject(
          RETURNING id, user_id, role, business_name, wallet_address, status, public_id, \
          reject_reason, tx_hash, created_at, updated_at, reviewed_at, reviewed_by",
     )
-        .bind(id)
-        .bind(&reason)
-        .bind(admin.0.user.id)
-        .fetch_one(&mut *tx)
-        .await?;
+    .bind(id)
+    .bind(&reason)
+    .bind(admin.0.user.id)
+    .fetch_one(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(Json(updated))
 }
@@ -192,17 +225,66 @@ pub async fn suspend(
     if actor.status != "approved" {
         return Err(AppError::conflict("invalid_status"));
     }
+    verify_admin_tx(
+        &state,
+        &tx_hash,
+        AdminAction::Suspend,
+        &actor.wallet_address,
+        &actor.role,
+    )
+    .await?;
+    record_tx_hash(&mut tx, &tx_hash, id, AdminAction::Suspend.name()).await?;
+
     let updated = sqlx::query_as::<_, ActorRow>(
         "UPDATE actor_requests SET status = 'suspended', tx_hash = $2, \
          reviewed_at = now(), reviewed_by = $3, updated_at = now() WHERE id = $1 \
          RETURNING id, user_id, role, business_name, wallet_address, status, public_id, \
          reject_reason, tx_hash, created_at, updated_at, reviewed_at, reviewed_by",
     )
-        .bind(id)
-        .bind(&tx_hash)
-        .bind(admin.0.user.id)
-        .fetch_one(&mut *tx)
-        .await?;
+    .bind(id)
+    .bind(&tx_hash)
+    .bind(admin.0.user.id)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(Json(updated))
+}
+
+/// Reactivate a suspended actor. The role stays the same; the on-chain
+/// transaction must be an ACTOR_SET event for the same wallet and role.
+pub async fn reactivate(
+    State(state): State<AppState>,
+    admin: AdminUser,
+    Path(id): Path<i64>,
+    Json(req): Json<TxHashRequest>,
+) -> Result<Json<ActorRow>, AppError> {
+    let tx_hash = normalize_tx_hash(&req.tx_hash)?;
+    let mut tx = state.pool.begin().await?;
+    let actor = lock_request(&mut tx, id).await?;
+    if actor.status != "suspended" {
+        return Err(AppError::conflict("invalid_status"));
+    }
+    verify_admin_tx(
+        &state,
+        &tx_hash,
+        AdminAction::Reactivate,
+        &actor.wallet_address,
+        &actor.role,
+    )
+    .await?;
+    record_tx_hash(&mut tx, &tx_hash, id, AdminAction::Reactivate.name()).await?;
+
+    let updated = sqlx::query_as::<_, ActorRow>(
+        "UPDATE actor_requests SET status = 'approved', tx_hash = $2, \
+         reviewed_at = now(), reviewed_by = $3, updated_at = now() WHERE id = $1 \
+         RETURNING id, user_id, role, business_name, wallet_address, status, public_id, \
+         reject_reason, tx_hash, created_at, updated_at, reviewed_at, reviewed_by",
+    )
+    .bind(id)
+    .bind(&tx_hash)
+    .bind(admin.0.user.id)
+    .fetch_one(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(Json(updated))
 }
