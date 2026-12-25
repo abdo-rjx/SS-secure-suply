@@ -62,6 +62,9 @@ Phase 5 — Public verification page, QR generation and scanning, customer featu
   - Checks: `cargo build` 0 warnings; `cargo test` 41 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4 + 4 phase5). `npm run build` passes (Vite chunk warning only). Dev server serves `/`, `/verifier`, `/verifier/` with HTTP 200.
   - Audit before Phase 6: the first Phase 5 build used `trace-scan-id:<normalized code>` in `sessionStorage`, which stored the raw code key. Fixed: key is now `trace-scan-id:<sha256(canonical code)>`; old raw-code keys are purged on load. The backend now stores only `sha256(scan_id)` in `verification_scans.scan_id`. Test `no_raw_unit_code_is_stored_or_returned` checks all Phase 5 tables, `unit_verifications`, and the API responses; `cargo test` now 42 passed, 0 failed (7 + 17 + 9 + 4 + 5).
 
+## Phase 6 baseline (before design)
+- Baseline test counts before Phase 6: `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes. Git tag `before-design`.
+
 ## Next task
 - Wait for user "OK". Then Phase 6: landing page, animations, design polish.
 - How to test Phase 5 by hand:
