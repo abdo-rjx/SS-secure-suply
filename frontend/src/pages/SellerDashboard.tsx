@@ -2,12 +2,14 @@ import { useState } from "react";
 import type { MeResponse, PublicActor } from "../api";
 import {
   CARTON_STATE,
+  ORDER_STATE,
   cartonLabel,
   isSameAddress,
   type CartonView,
   type ChainData,
   type UnitView,
 } from "../chain";
+import { BarChart, StatCard } from "../components/Charts";
 import { actorName, useActors, useChainData } from "../useChainData";
 import { useTx } from "../wallet-ui";
 import { ConnectWallet } from "../wallet-ui";
@@ -301,6 +303,37 @@ export function SellerDashboard({ me }: { me: MeResponse }) {
         </SectionTitle>
         <ConnectWallet expectedAddress={myAddress} />
       </Card>
+
+      <section aria-label="Aperçu des commandes et cartons">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Mes cartons" value={myCartons.length} hint="En votre possession" />
+          <StatCard
+            label="Commandes acheteur"
+            value={buyerOrders.length}
+            hint="Passées par vous"
+          />
+          <StatCard
+            label="Commandes à expédier"
+            value={senderOrders.length}
+            hint="En tant que fournisseur"
+          />
+          <StatCard
+            label="Unités offertes à vous"
+            value={offeredUnits.length}
+            hint="À accepter ou refuser"
+          />
+        </div>
+        <div className="mt-3">
+          <BarChart
+            title="Mes commandes par état"
+            data={ORDER_STATE.map((label, i) => ({
+              label,
+              value: [...buyerOrders, ...senderOrders].filter((o) => o.state === i).length,
+            })).filter((d) => d.value > 0)}
+            emptyText="Aucune commande pour le moment."
+          />
+        </div>
+      </section>
 
       <section>
         <SectionTitle hint="Commandez des cartons auprès d'une coopérative ou d'un vendeur, avec un transporteur approuvé.">

@@ -10,7 +10,8 @@ import {
   type ProductSheet,
 } from "../api";
 import { verifierUrl } from "../config";
-import { CARTON_STATE, ROLE_LABEL, cartonLabel, isSameAddress } from "../chain";
+import { CARTON_STATE, ORDER_STATE, ROLE_LABEL, cartonLabel, isSameAddress } from "../chain";
+import { BarChart, StatCard } from "../components/Charts";
 import { useActors, useChainData, actorName } from "../useChainData";
 import { useTx } from "../wallet-ui";
 import { ConnectWallet } from "../wallet-ui";
@@ -277,6 +278,45 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
         </SectionTitle>
         <ConnectWallet expectedAddress={myAddress} />
       </Card>
+
+      <section aria-label="Aperçu des cartons et commandes">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Mes cartons" value={myCartons.length} hint="Créés ou détenus par vous" />
+          <StatCard
+            label="En stock"
+            value={myCartons.filter((c) => c.state === 0).length}
+            hint="Disponibles à la commande"
+          />
+          <StatCard
+            label="En transit"
+            value={myCartons.filter((c) => c.state === 2).length}
+            hint="Chez le transporteur"
+          />
+          <StatCard
+            label="Commandes actives"
+            value={myOrders.filter((o) => ![5, 6, 7].includes(o.state)).length}
+            hint="En cours ou en litige"
+          />
+        </div>
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <BarChart
+            title="Mes cartons par état"
+            data={CARTON_STATE.map((label, i) => ({
+              label,
+              value: myCartons.filter((c) => c.state === i).length,
+            })).filter((d) => d.value > 0)}
+            emptyText="Aucun carton pour le moment."
+          />
+          <BarChart
+            title="Mes commandes par état"
+            data={ORDER_STATE.map((label, i) => ({
+              label,
+              value: myOrders.filter((o) => o.state === i).length,
+            })).filter((d) => d.value > 0)}
+            emptyText="Aucune commande pour le moment."
+          />
+        </div>
+      </section>
 
       <section>
         <SectionTitle hint="Une fiche est liée à son hash. Modifier un champ crée une nouvelle version (nouveau hash) ; l'ancienne reste intacte.">

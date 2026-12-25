@@ -7,13 +7,14 @@ import {
   type AdminActorView,
   type MeResponse,
 } from "../api";
-import { ROLE_ENUM, ROLE_LABEL } from "../chain";
+import { ORDER_STATE, ROLE_ENUM, ROLE_LABEL } from "../chain";
+import { BarChart, StatCard } from "../components/Charts";
 import { useChainData } from "../useChainData";
 import { useTx } from "../wallet-ui";
 import { ConnectWallet } from "../wallet-ui";
 import { ActionButton } from "../action";
 import { OrderCard } from "./OrderParts";
-import { Badge, Button, Card, EmptyState, Field, Input, Notice, SectionTitle, Spinner, TxStatus } from "../ui";
+import { Badge, Button, Card, EmptyState, Field, Input, Notice, SectionTitle, Spinner, Tabs, TxStatus } from "../ui";
 
 const STATUS_TABS: Array<{ value: string; label: string }> = [
   { value: "pending", label: "En attente" },
@@ -258,19 +259,34 @@ export function AdminDashboard({ me }: { me: MeResponse }) {
         {error ? <div className="mt-3"><Notice tone="error">{error}</Notice></div> : null}
       </Card>
 
+      <section aria-label="Aperçu de la chaîne">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Ordres sur la chaîne" value={data?.orders.length ?? "—"} hint="Total indexé" />
+          <StatCard label="Ordres actifs" value={activeOrders.length} hint="Non terminés" />
+          <StatCard label="Litiges ouverts" value={(data?.orders ?? []).filter((o) => o.state === 8).length} hint="À résoudre" />
+          <StatCard label="Cartons sur la chaîne" value={data?.cartons.length ?? "—"} hint="Tous états" />
+        </div>
+        <div className="mt-3">
+          <BarChart
+            title="Ordres par état"
+            data={ORDER_STATE.map((label, i) => ({
+              label,
+              value: (data?.orders ?? []).filter((o) => o.state === i).length,
+            })).filter((d) => d.value > 0)}
+            emptyText="Aucun ordre sur la chaîne."
+          />
+        </div>
+      </section>
+
       <section>
         <SectionTitle>Demandes d'acteurs</SectionTitle>
-        <div className="mb-3 flex flex-wrap gap-2">
-          {STATUS_TABS.map((tab) => (
-            <Button
-              key={tab.value}
-              variant={status === tab.value ? "primary" : "secondary"}
-              onClick={() => setStatus(tab.value)}
-              aria-pressed={status === tab.value}
-            >
-              {tab.label}
-            </Button>
-          ))}
+        <div className="mb-3">
+          <Tabs
+            ariaLabel="Filtrer les demandes par statut"
+            tabs={STATUS_TABS}
+            active={status}
+            onChange={setStatus}
+          />
         </div>
         {loading ? (
           <Spinner label="Chargement des demandes…" />

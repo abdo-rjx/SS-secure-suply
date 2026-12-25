@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, describeError, setCsrfToken, type ActorView, type MeResponse } from "../api";
 import { GOOGLE_CLIENT_ID, wandChainName } from "../config";
-import { Button, Card, Field, Input, Notice, Spinner } from "../ui";
+import { Button, Card, Field, Input, Notice, Spinner, cx } from "../ui";
 import { friendlyWalletError } from "../wallet-ui";
 import { ConnectWallet, useMetaMaskInstalled } from "../wallet-ui";
 import { useConnection, useSignMessage } from "wagmi";
@@ -202,6 +202,38 @@ export function LoginPage({
   );
 }
 
+function StepProgress({ step }: { step: 1 | 2 }) {
+  const steps = ["Portefeuille", "Rôle et activité"];
+  return (
+    <ol className="flex items-center gap-2 text-xs" aria-label={`Étape ${step} sur 2`}>
+      {steps.map((label, index) => {
+        const n = index + 1;
+        const done = n < step;
+        const active = n === step;
+        return (
+          <li key={label} className="flex items-center gap-2">
+            <span
+              aria-current={active ? "step" : undefined}
+              className={cx(
+                "inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors duration-150",
+                done
+                  ? "border-[#2FA36B] bg-[#2FA36B] text-white"
+                  : active
+                    ? "border-[#D9A441] bg-[#D9A441]/20"
+                    : "border-current opacity-45",
+              )}
+            >
+              {done ? "✓" : n}
+            </span>
+            <span className={active ? "font-medium" : "opacity-60"}>{label}</span>
+            {n < 2 ? <span aria-hidden="true" className="h-px w-4 bg-current opacity-25" /> : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function WalletLinkPage({
   me,
   onLinked,
@@ -247,10 +279,10 @@ export function WalletLinkPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Étape 1 sur 2</p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold">Lier votre portefeuille</h1>
+        <StepProgress step={1} />
+        <h1 className="mt-2 font-serif text-3xl font-semibold">Lier votre portefeuille</h1>
         <p className="mt-2 text-sm opacity-75">
           Bonjour {me.user.name ?? me.user.email}. Connectez MetaMask, puis signez le message
           à usage unique pour lier ce portefeuille à votre compte.
@@ -333,10 +365,10 @@ export function OnboardingPage({
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Étape 2 sur 2</p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold">S'identifier comme</h1>
+        <StepProgress step={2} />
+        <h1 className="mt-2 font-serif text-3xl font-semibold">S'identifier comme</h1>
         <p className="mt-2 text-sm opacity-75">
           Portefeuille lié : <span className="font-mono text-xs">{me.user.wallet_address}</span>
         </p>
@@ -408,7 +440,7 @@ export function StatusPage({
   const suspended = actor.status === "suspended";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
       <div>
         <p className="text-sm uppercase tracking-[0.2em] opacity-60">Statut du dossier</p>
         <h1 className="mt-1 font-serif text-3xl font-semibold">{actor.business_name}</h1>

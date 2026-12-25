@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MeResponse } from "../api";
-import { isSameAddress, type OrderView } from "../chain";
+import { ORDER_STATE, isSameAddress, type OrderView } from "../chain";
+import { BarChart, StatCard } from "../components/Charts";
 import { useActors, useChainData } from "../useChainData";
 import { useTx } from "../wallet-ui";
 import { ConnectWallet } from "../wallet-ui";
@@ -146,6 +147,28 @@ export function TransporterDashboard({ me }: { me: MeResponse }) {
         </SectionTitle>
         <ConnectWallet expectedAddress={myAddress} />
       </Card>
+
+      <section aria-label="Aperçu des courses">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatCard label="Courses actives" value={active.length} hint="À traiter" />
+          <StatCard label="Courses terminées" value={finished.length} hint="Terminées, refusées ou annulées" />
+          <StatCard
+            label="En transit"
+            value={myOrders.filter((o) => o.state === 3).length}
+            hint="Colis en déplacement"
+          />
+        </div>
+        <div className="mt-3">
+          <BarChart
+            title="Mes courses par état"
+            data={ORDER_STATE.map((label, i) => ({
+              label,
+              value: myOrders.filter((o) => o.state === i).length,
+            })).filter((d) => d.value > 0)}
+            emptyText="Aucune course pour le moment."
+          />
+        </div>
+      </section>
 
       <section>
         <SectionTitle hint="Enlèvement, étapes logistiques et livraison des ordres qui vous sont assignés.">

@@ -31,7 +31,7 @@ export function CustomerSpace({
   }, [load]);
 
   return (
-    <div className="space-y-6">
+    <div className="rise-in space-y-6">
       <div>
         <p className="text-sm uppercase tracking-[0.2em] opacity-60">Espace client</p>
         <h1 className="font-serif text-3xl font-semibold">

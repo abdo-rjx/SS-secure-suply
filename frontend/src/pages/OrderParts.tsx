@@ -23,7 +23,7 @@ export function OrderStepper({ order }: { order: OrderView }) {
             <li
               key={label}
               aria-current={active ? "step" : undefined}
-              className={`min-w-20 flex-1 rounded-lg border px-2 py-1.5 text-center text-[11px] transition ${
+              className={`min-w-20 flex-1 rounded-lg border px-2 py-1.5 text-center text-[11px] transition-colors duration-200 ${
                 active
                   ? "border-[#D9A441] bg-[#D9A441]/20 font-semibold"
                   : done
