@@ -11,7 +11,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::auth::session::{cookie_value, csrf_matches, load_session_user, COOKIE_SID, CSRF_HEADER};
 use crate::error::AppError;
-use crate::routes::{actors, admin, auth, codes, onboarding, products, verify, wallet};
+use crate::routes::{actors, admin, auth, codes, customer, onboarding, products, verify, wallet};
 use crate::state::AppState;
 
 pub async fn health() -> Json<serde_json::Value> {
@@ -97,6 +97,13 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/products/{hash}", get(products::get))
         .route("/api/actors", get(actors::list))
         .route("/api/verify", post(verify::verify))
+        .route(
+            "/api/customer/saved",
+            post(customer::save_product).get(customer::list_saved),
+        )
+        .route("/api/reports", post(customer::create_report))
+        .route("/api/cooperative/reports", get(customer::cooperative_reports))
+        .route("/api/cooperative/alerts", get(customer::cooperative_alerts))
         .route("/api/admin/requests", get(admin::list))
         .route("/api/admin/requests/{id}/approve", post(admin::approve))
         .route("/api/admin/requests/{id}/reject", post(admin::reject))

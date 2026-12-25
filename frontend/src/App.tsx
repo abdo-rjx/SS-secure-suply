@@ -10,8 +10,10 @@ import {
   WalletLinkPage,
 } from "./pages/Auth";
 import { CooperativeDashboard } from "./pages/CooperativeDashboard";
+import { CustomerSpace } from "./pages/CustomerSpace";
 import { SellerDashboard } from "./pages/SellerDashboard";
 import { TransporterDashboard } from "./pages/TransporterDashboard";
+import { VerificationPage } from "./pages/VerificationPage";
 import { Button, Notice, Spinner } from "./ui";
 import { ThemeToggle } from "./wallet-ui";
 import { useDisconnect } from "wagmi";
@@ -64,6 +66,7 @@ export default function App() {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
+  const [onboardingFlow, setOnboardingFlow] = useState(false);
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
     const stored = window.localStorage.getItem("theme");
@@ -103,6 +106,7 @@ export default function App() {
 
   const handleLoggedIn = useCallback((next: MeResponse) => {
     setCsrfToken(next.csrf_token);
+    setOnboardingFlow(false);
     setMe(next);
   }, []);
 
@@ -118,6 +122,7 @@ export default function App() {
       // Ignore disconnected wallet errors.
     }
     setCsrfToken(null);
+    setOnboardingFlow(false);
     setMe(null);
   }
 
@@ -140,12 +145,21 @@ export default function App() {
     );
   }
 
-  if (!me) {
-    return <LoginPage onLoggedIn={handleLoggedIn} />;
+  const isVerifier = /^\/verifier\/?$/.test(window.location.pathname);
+  if (isVerifier) {
+    return (
+      <VerificationPage
+        me={me}
+        dark={dark}
+        onToggleTheme={toggleTheme}
+        onLoggedIn={handleLoggedIn}
+        onLogout={logout}
+      />
+    );
   }
 
-  if (!me.is_admin && !me.user.wallet_address) {
-    return <WalletLinkPage me={me} onLinked={loadMe} />;
+  if (!me) {
+    return <LoginPage onLoggedIn={handleLoggedIn} />;
   }
 
   if (me.is_admin) {
@@ -157,7 +171,26 @@ export default function App() {
   }
 
   if (!me.actor) {
-    return <OnboardingPage me={me} onApplied={loadMe} />;
+    // A signed-in Google user can use the customer space without onboarding.
+    if (!onboardingFlow) {
+      return (
+        <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
+          <CustomerSpace me={me} onStartOnboarding={() => setOnboardingFlow(true)} />
+        </Shell>
+      );
+    }
+    if (!me.user.wallet_address) {
+      return <WalletLinkPage me={me} onLinked={loadMe} />;
+    }
+    return (
+      <OnboardingPage
+        me={me}
+        onApplied={() => {
+          setOnboardingFlow(false);
+          loadMe();
+        }}
+      />
+    );
   }
 
   if (me.actor.status !== "approved") {

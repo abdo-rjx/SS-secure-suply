@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as QRCode from "qrcode";
 import {
   apiRequest,
   describeError,
   formatDate,
+  type CooperativeAlert,
+  type CooperativeReport,
   type MeResponse,
   type ProductSheet,
 } from "../api";
+import { verifierUrl } from "../config";
 import { CARTON_STATE, ROLE_LABEL, cartonLabel, isSameAddress } from "../chain";
 import { useActors, useChainData, actorName } from "../useChainData";
 import { useTx } from "../wallet-ui";
@@ -29,6 +33,11 @@ import {
   TxStatus,
 } from "../ui";
 
+const ALERT_KIND_LABEL: Record<string, string> = {
+  sold_threshold: "Unité vendue vérifiée trop de fois",
+  any_threshold: "Code vérifié trop de fois",
+};
+
 export function CooperativeDashboard({ me }: { me: MeResponse }) {
   const actor = me.actor!;
   const myAddress = actor.wallet_address;
@@ -50,7 +59,15 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
   const [cartonBusy, setCartonBusy] = useState(false);
   const [cartonError, setCartonError] = useState<string | null>(null);
   const [generatedCodes, setGeneratedCodes] = useState<string[] | null>(null);
+  const [qrImages, setQrImages] = useState<string[]>([]);
+  const [generatedCartonId, setGeneratedCartonId] = useState<number | null>(null);
+  const [generatedProductName, setGeneratedProductName] = useState("");
   const [codesCopied, setCodesCopied] = useState(false);
+  const beforeCartonIdsRef = useRef<Set<string>>(new Set());
+  const [reports, setReports] = useState<CooperativeReport[]>([]);
+  const [alerts, setAlerts] = useState<CooperativeAlert[]>([]);
+  const [feedbackLoading, setFeedbackLoading] = useState(true);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const tx = useTx();
 
   const loadProducts = useCallback(async () => {
@@ -68,6 +85,50 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
   useEffect(() => {
     loadProducts();
   }, [loadProducts]);
+
+  const loadFeedback = useCallback(async () => {
+    setFeedbackLoading(true);
+    try {
+      const [reportsRes, alertsRes] = await Promise.all([
+        apiRequest<{ reports: CooperativeReport[] }>("/api/cooperative/reports"),
+        apiRequest<{ alerts: CooperativeAlert[] }>("/api/cooperative/alerts"),
+      ]);
+      setReports(reportsRes.reports);
+      setAlerts(alertsRes.alerts);
+      setFeedbackError(null);
+    } catch (err) {
+      setFeedbackError(describeError(err));
+    } finally {
+      setFeedbackLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFeedback();
+  }, [loadFeedback]);
+
+  // Resolve the carton id of the carton that was just created (for the print sheet).
+  useEffect(() => {
+    if (!generatedCodes || generatedCartonId !== null || !data) return;
+    const fresh = data.cartons.filter(
+      (c) => isSameAddress(c.origin, myAddress) && !beforeCartonIdsRef.current.has(c.id.toString()),
+    );
+    if (fresh.length > 0) {
+      const newest = fresh.reduce((a, b) => (a.id > b.id ? a : b));
+      setGeneratedCartonId(Number(newest.id));
+    }
+  }, [generatedCodes, generatedCartonId, data, myAddress]);
+
+  // Warn before leaving or reloading the page while the one-time codes are shown.
+  useEffect(() => {
+    if (!generatedCodes) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [generatedCodes]);
 
   useEffect(() => {
     if (!cartonProduct && products.length > 0) setCartonProduct(products[0].content_hash);
@@ -115,7 +176,11 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
     setCartonBusy(true);
     setCartonError(null);
     setGeneratedCodes(null);
+    setQrImages([]);
+    setGeneratedCartonId(null);
+    setGeneratedProductName("");
     setCodesCopied(false);
+    beforeCartonIdsRef.current = new Set((data?.cartons ?? []).map((c) => c.id.toString()));
     tx.reset();
     try {
       const res = await apiRequest<{ codes: string[]; hashes: string[] }>(
@@ -127,6 +192,24 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
         args: [cartonProduct, res.hashes],
       });
       if (hash) {
+        let urls: string[] = [];
+        try {
+          urls = await Promise.all(
+            res.codes.map((code) =>
+              QRCode.toDataURL(verifierUrl(code), {
+                width: 260,
+                margin: 1,
+                errorCorrectionLevel: "M",
+              }),
+            ),
+          );
+        } catch {
+          urls = [];
+        }
+        setQrImages(urls);
+        setGeneratedProductName(
+          products.find((p) => p.content_hash.toLowerCase() === cartonProduct.toLowerCase())?.name ?? "",
+        );
         setGeneratedCodes(res.codes);
         await refresh();
       } else {
@@ -150,6 +233,25 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
     } catch {
       setCodesCopied(false);
     }
+  }
+
+  function clearGeneratedCodes() {
+    setGeneratedCodes(null);
+    setQrImages([]);
+    setGeneratedCartonId(null);
+    setGeneratedProductName("");
+    setCodesCopied(false);
+  }
+
+  function closeCodes() {
+    if (
+      !window.confirm(
+        "Avez-vous bien imprimé ou copié les codes ? Ils ne seront plus jamais affichés.",
+      )
+    ) {
+      return;
+    }
+    clearGeneratedCodes();
   }
 
   const myCartons = (data?.cartons ?? []).filter(
@@ -293,37 +395,56 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
       </section>
 
       {generatedCodes ? (
-        <Modal
-          title="Codes à imprimer — affichés une seule fois"
-          onClose={() => {
-            setGeneratedCodes(null);
-            setCodesCopied(false);
-          }}
-        >
+        <Modal title="Codes et QR à imprimer — affichés une seule fois" onClose={closeCodes} wide>
           <div className="space-y-3">
-            <Notice tone="warning">
-              Copiez ou imprimez ces codes maintenant. Ils ne sont pas enregistrés et ne seront
-              plus jamais affichés. Un code perdu = annuler le carton et en créer un nouveau.
-            </Notice>
-            <ol className="grid gap-2 sm:grid-cols-2">
-              {generatedCodes.map((code) => (
-                <li
-                  key={code}
-                  className="rounded-lg border border-[#0B1F1A]/15 bg-white/70 px-3 py-2 font-mono text-sm tracking-wider"
-                >
-                  {code}
-                </li>
-              ))}
-            </ol>
-            <div className="flex flex-wrap gap-2">
+            <div className="no-print">
+              <Notice tone="warning" role="alert">
+                Copiez ou imprimez ces codes maintenant. Ils ne sont pas enregistrés et ne seront
+                plus jamais affichés. Un code perdu = annuler le carton et en créer un nouveau.
+                Les QR codes ne sont générés que sur cet écran.
+              </Notice>
+            </div>
+            <div className="print-sheet space-y-3">
+              <div className="text-center">
+                <h3 className="font-serif text-lg font-semibold">
+                  {generatedProductName || "Produit"}
+                  {generatedCartonId !== null ? ` — Carton #${generatedCartonId}` : ""}
+                </h3>
+                <p className="text-xs opacity-70">
+                  Planche d'étiquettes QR · {generatedCodes.length} unité
+                  {generatedCodes.length > 1 ? "s" : ""}
+                </p>
+              </div>
+              <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {generatedCodes.map((code, index) => (
+                  <li
+                    key={code}
+                    className="print-label rounded-lg border border-[#0B1F1A]/15 bg-white/70 p-3 text-center"
+                  >
+                    {qrImages[index] ? (
+                      <img
+                        src={qrImages[index]}
+                        alt={`QR code de l'unité ${code}`}
+                        className="mx-auto h-36 w-36"
+                      />
+                    ) : (
+                      <p className="py-10 text-xs opacity-70">QR indisponible</p>
+                    )}
+                    <p className="mt-2 break-all font-mono text-xs tracking-wider">{code}</p>
+                    <p className="mt-1 text-[10px] opacity-70">
+                      {generatedProductName || "Produit"}
+                      {generatedCartonId !== null ? ` · Carton #${generatedCartonId}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="no-print flex flex-wrap gap-2">
               <Button onClick={copyCodes}>{codesCopied ? "Copiés ✓" : "Copier tous les codes"}</Button>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setGeneratedCodes(null);
-                  setCodesCopied(false);
-                }}
-              >
+              <Button variant="secondary" onClick={() => window.print()}>
+                Imprimer la planche
+              </Button>
+              <Button variant="secondary" onClick={clearGeneratedCodes}>
                 J'ai imprimé les codes
               </Button>
             </div>
@@ -397,6 +518,82 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                 ) : null}
               </Card>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section>
+        <SectionTitle hint="Signalements envoyés par les clients et alertes anti-copie pour vos cartons.">
+          Signalements et alertes
+        </SectionTitle>
+        <div className="mb-3">
+          <Button variant="secondary" loading={feedbackLoading} onClick={loadFeedback}>
+            Actualiser les signalements
+          </Button>
+        </div>
+        {feedbackError ? <Notice tone="error">{feedbackError}</Notice> : null}
+        {feedbackLoading && reports.length === 0 && alerts.length === 0 ? (
+          <Spinner label="Chargement des signalements…" />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card>
+              <h3 className="mb-3 font-serif text-lg font-semibold">
+                Signalements clients ({reports.length})
+              </h3>
+              {reports.length === 0 ? (
+                <EmptyState>Aucun signalement pour le moment.</EmptyState>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {reports.map((r) => (
+                    <li
+                      key={r.id}
+                      className="rounded-xl border border-[#D9534F]/30 bg-[#D9534F]/5 p-3"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">
+                          {r.carton_id ? `Carton #${r.carton_id}` : "Code hors registre"}
+                        </span>
+                        <span className="text-xs opacity-60">{formatDate(r.created_at)}</span>
+                      </div>
+                      <p className="mt-1 text-sm">
+                        {r.message ? r.message : "Aucun message (signalement direct)."}
+                      </p>
+                      <p className="mt-1 break-all font-mono text-[10px] opacity-60">
+                        Hash : {r.code_hash}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+            <Card>
+              <h3 className="mb-3 font-serif text-lg font-semibold">
+                Alertes anti-copie ({alerts.length})
+              </h3>
+              {alerts.length === 0 ? (
+                <EmptyState>Aucune alerte anti-copie pour le moment.</EmptyState>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {alerts.map((a) => (
+                    <li
+                      key={a.id}
+                      className="rounded-xl border border-[#D9A441]/40 bg-[#D9A441]/10 p-3"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">
+                          {ALERT_KIND_LABEL[a.kind] ?? a.kind}
+                        </span>
+                        <span className="text-xs opacity-60">{formatDate(a.created_at)}</span>
+                      </div>
+                      <p className="mt-1 text-xs opacity-75">
+                        {a.carton_id ? `Carton #${a.carton_id}` : "Carton inconnu"} · Hash{" "}
+                        <span className="font-mono">{shortHex(a.code_hash, 6)}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
           </div>
         )}
       </section>

@@ -99,7 +99,64 @@ export interface PublicActor {
   wallet_address: string;
 }
 
+export interface PublicBusiness {
+  public_id: string | null;
+  role: string;
+  business_name: string;
+  wallet_address: string;
+}
+
+export interface HistoryEntry {
+  action: string;
+  actor: string;
+  tx_hash: string;
+  block_number: number;
+  log_index: number;
+  timestamp: number;
+}
+
+export interface VerifyResponse {
+  result: "ORIGINAL" | "SOLD" | "NOT_ACTIVATED" | "BLOCKED" | "CANCELLED" | "UNKNOWN";
+  suspicious: boolean;
+  warning: boolean;
+  anti_copy_alert: boolean;
+  code_hash: string;
+  carton_id: string | null;
+  activated: boolean | null;
+  sold: boolean | null;
+  origin: PublicBusiness | null;
+  holder: PublicBusiness | null;
+  history: HistoryEntry[];
+}
+
+export interface SavedProduct {
+  id: number;
+  code_hash: string;
+  carton_id: number | null;
+  created_at: string;
+}
+
+export interface CooperativeReport {
+  id: number;
+  code_hash: string;
+  carton_id: number | null;
+  message: string;
+  created_at: string;
+}
+
+export interface CooperativeAlert {
+  id: number;
+  code_hash: string;
+  carton_id: number | null;
+  kind: string;
+  created_at: string;
+}
+
 export const ERROR_MESSAGES: Record<string, string> = {
+  invalid_code: "Code invalide. Vérifiez les caractères et réessayez.",
+  invalid_scan_id: "Identifiant de scan invalide.",
+  invalid_message: "Message trop long (500 caractères maximum).",
+  code_not_found: "Ce code n'existe pas sur la chaîne.",
   not_signed_in: "Vous n'êtes pas connecté.",
   session_expired: "Votre session a expiré. Reconnectez-vous.",
   csrf_failed: "Protection CSRF : rechargez la page et réessayez.",

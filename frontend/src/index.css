@@ -40,3 +40,55 @@ html.dark body {
   outline: 2px solid #d9a441;
   outline-offset: 2px;
 }
+
+/* Printable QR sheet: only the sheet is printed. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0b1f1a !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible !important;
+  }
+  .print-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    display: block !important;
+    color: #0b1f1a !important;
+    background: #ffffff !important;
+  }
+  .print-label {
+    break-inside: avoid;
+    border-color: #999 !important;
+    background: #ffffff !important;
+    color: #0b1f1a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+@keyframes seal-in {
+  from {
+    opacity: 0;
+    transform: scale(1.12) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.seal-stamp {
+  transform: rotate(-3deg);
+  animation: seal-in 0.35s ease-out both;
+}

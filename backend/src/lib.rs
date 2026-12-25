@@ -15,6 +15,7 @@ pub mod routes {
     pub mod admin;
     pub mod auth;
     pub mod codes;
+    pub mod customer;
     pub mod onboarding;
     pub mod products;
     pub mod verify;

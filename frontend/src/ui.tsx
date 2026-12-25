@@ -204,10 +204,12 @@ export function Modal({
   title,
   children,
   onClose,
+  wide,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  wide?: boolean;
 }) {
   return (
     <div
@@ -216,7 +218,12 @@ export function Modal({
       aria-label={title}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[#F2E9D8] p-5 text-[#0B1F1A] shadow-xl dark:bg-[#102a23] dark:text-[#F2E9D8] sm:rounded-2xl">
+      <div
+        className={cx(
+          "max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-[#F2E9D8] p-5 text-[#0B1F1A] shadow-xl dark:bg-[#102a23] dark:text-[#F2E9D8] sm:rounded-2xl",
+          wide ? "max-w-4xl" : "max-w-xl",
+        )}
+      >
         <div className="mb-3 flex items-center justify-between gap-3">
           <h3 className="font-serif text-xl font-semibold">{title}</h3>
           <Button variant="ghost" onClick={onClose} aria-label="Fermer">

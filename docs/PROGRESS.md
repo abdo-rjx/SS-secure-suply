@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current phase
-Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connected to Anvil — DONE (waiting for user "OK" before Phase 5)
+Phase 5 — Public verification page, QR generation and scanning, customer features — DONE (waiting for user "OK" before Phase 6)
 
 ## Done tasks
 - Phase 0: tools checked, skeleton created, memory files, builds pass.
@@ -50,8 +50,25 @@ Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connec
   - `contracts/foundry.toml`: enabled `optimizer = true`, `optimizer_runs = 200` (build setting only). Unoptimized runtime bytecode exceeded 24,576 bytes and could not deploy on default Anvil. After the change: runtime 15,892 B, initcode 16,165 B, `forge test` still 193 passed.
   - Checks: `cd frontend && npm run build` passes (Vite warning only about a chunk > 500 kB); `npm run dev` on 127.0.0.1:5173 serves HTTP 200; `forge test` 193 passed; `cargo build` 0 warnings; `cargo test` 37 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4). Real Anvil smoke test with viem: deployed contract, ran a full flow with cast (actors, carton, order, pickup, reception, open, mark sold), then viem reads returned `counts 1 1 carton 1 state 3 activated true units 1 order 1 state 5 unit sold true`.
 
+- Phase 5:
+  - Migration `backend/migrations/20261224000004_phase5.sql`: `verification_scans` (one row per `code_hash` + `scan_id`), `saved_products` (unique `user_id` + `code_hash`), `reports` (`user_id` nullable, `code_hash`, `carton_id`, `cooperative_address`, `message`, `created_at`).
+  - `POST /api/verify` accepts optional `scan_id` (1..100 printable ASCII chars; else 400 `invalid_scan_id`). The same `scan_id` for the same code does not increment `unit_verifications` or trigger alerts (page refresh). A new `scan_id` counts as a new scan. Calls without `scan_id` keep the old behaviour.
+  - `backend/src/routes/customer.rs`: `POST /api/customer/saved` and `GET /api/customer/saved` (signed-in user, unit must exist on chain, idempotent), `POST /api/reports` (public, login optional, message max 500, unknown code accepted with null carton/cooperative), `GET /api/cooperative/reports` and `GET /api/cooperative/alerts` (approved cooperative only, own wallet only, never reporter identity or email).
+  - Frontend `pages/VerificationPage.tsx` at `/verifier`: reads code from `location.hash`, removes it with `history.replaceState`, then calls `POST /api/verify` with a `scan_id` kept in `sessionStorage` per code (refresh reuses it, a new scan or re-entry creates a new one). Camera scan with `html5-qrcode` (`facingMode: environment`); refused/missing camera shows a French message and manual entry always works. Result shown as a stamped seal (green/amber/red) with origin, holder, vertical history timeline, optional Google login, save product and report suspicious product.
+  - Frontend `pages/CustomerSpace.tsx`: signed-in Google user without actor request gets an "Espace client" with saved products, a link to the verifier, and an "Inscrire mon activité" button that opens the existing wallet-link/onboarding flow. Existing actor flow is unchanged after that button.
+  - `pages/CooperativeDashboard.tsx`: QR codes are generated only in the carton creation modal with `qrcode.toDataURL` using `SITE_URL/verifier#<code>` (`VITE_SITE_URL`, default `window.location.origin`); printable sheet with product name and carton id, print CSS (`@media print`), `beforeunload` warning and confirm on close, copy/print buttons. New "Signalements et alertes" section lists client reports and anti-copy alerts from the two cooperative endpoints.
+  - `frontend/src/config.ts`: `SITE_URL`, `verifierUrl(code)`. `frontend/src/index.css`: print sheet rules and seal animation. `.env.example`: `VITE_SITE_URL=http://localhost:5173`.
+  - Tests `backend/tests/phase5.rs` (4): refresh with same `scan_id` not counted then new `scan_id` counted + invalid ids; saved products auth/existing code/idempotent; anonymous and logged-in reports visible only to the owning cooperative and no identity leak; cooperative alerts own only.
+  - Checks: `cargo build` 0 warnings; `cargo test` 41 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4 + 4 phase5). `npm run build` passes (Vite chunk warning only). Dev server serves `/`, `/verifier`, `/verifier/` with HTTP 200.
+
 ## Next task
-- Wait for user "OK". Then Phase 5: public verification page, QR generation and scanning.
+- Wait for user "OK". Then Phase 6: landing page, animations, design polish.
+- How to test Phase 5 by hand:
+  1. Use the Phase 4 setup (Anvil, deployed contract, backend, frontend) and add `VITE_SITE_URL=http://localhost:5173` to the frontend env. Restart the backend so migration `20261224000004_phase5.sql` applies.
+  2. Log in as an approved cooperative, create a carton: the modal shows QR images, codes, product and carton id. Click "Imprimer la planche" to check the print preview (only the sheet prints). Reload or close the tab: the browser warns before leaving.
+  3. Open one QR URL (`http://localhost:5173/verifier#<code>`) in a private window: the code disappears from the address bar, the result seal and history show without login. Reload the page: no new scan is counted (verify in DB `unit_verifications`).
+  4. Block or refuse camera access: a French message appears and manual code entry works. Enter the code manually and verify.
+  5. On the result, click "Signaler ce produit comme suspect" (without login). Log in with Google as a customer (no actor request): you land in "Espace client"; save a product from the verifier and see it in the list. Log in as the cooperative and open "Signalements et alertes": the report appears; trigger 4 scans of a sold unit to see the anti-copy alert (after the configured threshold).
 - How to test Phase 4 by hand:
   1. Copy `.env.example` to `.env` and fill backend values (`DATABASE_URL`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAIL`, `SITE_URL=http://localhost:5173`, `RPC_URL=http://127.0.0.1:8545`, `CONTRACT_ADDRESS`) and frontend values (`VITE_API_URL=http://localhost:8080`, `VITE_RPC_URL=http://127.0.0.1:8545`, `VITE_CHAIN_ID=31337`, `VITE_CONTRACT_ADDRESS`, `VITE_GOOGLE_CLIENT_ID`). For plain HTTP dev you can set `COOKIE_SECURE=false`.
   2. Start Anvil on 8545 (default), deploy: `cd contracts && export PATH="$HOME/.foundry/bin:$PATH" && forge create src/Traceability.sol:Traceability --private-key <anvil-key> --rpc-url http://127.0.0.1:8545 --broadcast --constructor-args <owner-address>`; use the `Deployed to` address for `CONTRACT_ADDRESS` and `VITE_CONTRACT_ADDRESS`.
@@ -68,7 +85,7 @@ Phase 4 — Frontend: login, onboarding, admin and three role dashboards, connec
 - Admin `reject` has no on-chain transaction to verify: a pending applicant has no role on chain. Approve, suspend and reactivate verify the `tx_hash` on chain. See `docs/DECISIONS.md` Phase 3.
 - `alerts` rows are stored and returned in the verify response, but there is no email or push notification to the cooperative yet (no notification service was requested).
 - `SESSION_SECRET` from the Phase 0 `.env.example` is not used (sessions are opaque random tokens stored hashed). It was removed from `.env.example` and noted in `docs/DECISIONS.md`.
-- Phase 4 not checked in a browser: Google sign-in (needs a real OAuth client id) and MetaMask transactions (needs the user's extension) were not exercised here. The frontend builds, the dev server starts, and the viem chain read path was tested against a real Anvil contract.
+- Phase 4/5 not checked in a browser: Google sign-in (needs a real OAuth client id), MetaMask transactions (needs the user's extension), camera scanning, QR print preview and the beforeunload warning were not exercised here. The frontend builds and the dev server serves `/` and `/verifier` with HTTP 200. Phase 5 backend endpoints are covered by Rust integration tests against `MockChain`.
 - Live backend + indexer against Anvil (checked): deployed `Traceability` on Anvil 8545, ran 12 transactions (3 `setActor`, `createCarton`, `createOrder`, `acceptOrder`, `releaseToTransporter`, `confirmPickup`, `confirmDelivery`, `confirmReception`, `openCarton`, `markSold`) and compared the 12 on-chain `History` logs with `chain_events`: same count, same block number, log index and tx hash for every event (`block_tx_logindex_match True`), `indexer_state.last_block = 13`, no duplicate rows. Then stopped the backend, sent one more `createOrder` at block 14, restarted the backend: it indexed the missed block (13 rows, `last_block = 14`, match with chain true), `POST /api/verify` returned `result SOLD` with 3 carton/unit history rows.
 - Frontend has no URL router yet (not in the locked stack); pages render from session/actor status. Phase 5 will add the `/verifier#<code>` public page.
 

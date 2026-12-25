@@ -63,8 +63,22 @@ async fn find_business(pool: &PgPool, wallet: &str) -> Result<Option<PublicBusin
 /// Verify one unit code. The current state (unit, carton) is always read from the
 /// contract, so a late indexer cannot change the result. History comes from the
 /// indexed events.
-pub async fn verify_code(state: &AppState, raw_code: &str) -> Result<VerifyResponse, AppError> {
+pub async fn verify_code(
+    state: &AppState,
+    raw_code: &str,
+    scan_id: Option<&str>,
+) -> Result<VerifyResponse, AppError> {
     let code = normalize_code(raw_code)?;
+    let scan_id = match scan_id {
+        Some(raw) => {
+            let s = raw.trim();
+            if s.is_empty() || s.len() > 100 || !s.chars().all(|c| c.is_ascii_graphic()) {
+                return Err(AppError::bad_request("invalid_scan_id"));
+            }
+            Some(s.to_string())
+        }
+        None => None,
+    };
     let code_hash = code_hash_hex(&code);
 
     let unit = state
@@ -108,15 +122,41 @@ pub async fn verify_code(state: &AppState, raw_code: &str) -> Result<VerifyRespo
         "ORIGINAL"
     };
 
-    let (count,): (i64,) = sqlx::query_as(
-        "INSERT INTO unit_verifications (code_hash, count) VALUES ($1, 1) \
-         ON CONFLICT (code_hash) DO UPDATE \
-         SET count = unit_verifications.count + 1, last_verified_at = now() \
-         RETURNING count",
-    )
-    .bind(&code_hash)
-    .fetch_one(&state.pool)
-    .await?;
+    // A scan id is stored once per code. The same id (for example after a page
+    // refresh) does not increment the verification count.
+    let is_new_scan = match &scan_id {
+        Some(s) => {
+            let res = sqlx::query(
+                "INSERT INTO verification_scans (code_hash, scan_id) VALUES ($1, $2) \
+                 ON CONFLICT (code_hash, scan_id) DO NOTHING",
+            )
+            .bind(&code_hash)
+            .bind(s)
+            .execute(&state.pool)
+            .await?;
+            res.rows_affected() > 0
+        }
+        None => true,
+    };
+    let count: i64 = if is_new_scan {
+        let (count,): (i64,) = sqlx::query_as(
+            "INSERT INTO unit_verifications (code_hash, count) VALUES ($1, 1) \
+             ON CONFLICT (code_hash) DO UPDATE \
+             SET count = unit_verifications.count + 1, last_verified_at = now() \
+             RETURNING count",
+        )
+        .bind(&code_hash)
+        .fetch_one(&state.pool)
+        .await?;
+        count
+    } else {
+        let row: Option<(i64,)> =
+            sqlx::query_as("SELECT count FROM unit_verifications WHERE code_hash = $1")
+                .bind(&code_hash)
+                .fetch_optional(&state.pool)
+                .await?;
+        row.map(|(c,)| c).unwrap_or(0)
+    };
 
     let sold_alert = unit.sold && count > state.config.verify_sold_threshold;
     let any_alert = count > state.config.verify_any_threshold;

@@ -18,6 +18,90 @@ export function BrandMark() {
   );
 }
 
+export function GoogleSignInButton({
+  onLoggedIn,
+  onError,
+}: {
+  onLoggedIn: (me: MeResponse) => void;
+  onError?: (message: string) => void;
+}) {
+  const buttonRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    let cancelled = false;
+    let attempts = 0;
+    const boot = () => {
+      if (cancelled) return;
+      const google = window.google;
+      if (!google?.accounts?.id) {
+        if (attempts < 40) {
+          attempts += 1;
+          window.setTimeout(boot, 250);
+        }
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (response) => {
+          if (!response.credential) {
+            const msg = "Google n'a pas renvoyé de jeton.";
+            setError(msg);
+            onError?.(msg);
+            return;
+          }
+          setBusy(true);
+          setError(null);
+          try {
+            const me = await apiRequest<MeResponse>("/api/auth/google", {
+              method: "POST",
+              body: { id_token: response.credential },
+            });
+            setCsrfToken(me.csrf_token);
+            onLoggedIn(me);
+          } catch (err) {
+            const msg = describeError(err);
+            setError(msg);
+            onError?.(msg);
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      if (buttonRef.current) {
+        google.accounts.id.renderButton(buttonRef.current, {
+          theme: "outline",
+          size: "medium",
+          shape: "pill",
+          text: "signin_with",
+          locale: "fr",
+          width: 240,
+        });
+      }
+    };
+    boot();
+    return () => {
+      cancelled = true;
+    };
+  }, [onLoggedIn, onError]);
+
+  return (
+    <div>
+      {!GOOGLE_CLIENT_ID ? (
+        <Notice tone="warning">
+          La connexion Google n'est pas configurée (VITE_GOOGLE_CLIENT_ID).
+        </Notice>
+      ) : (
+        <div ref={buttonRef} className="flex justify-center" />
+      )}
+      {busy ? <Spinner label="Connexion en cours…" /> : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </div>
+  );
+}
+
 export function LoginPage({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void }) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
