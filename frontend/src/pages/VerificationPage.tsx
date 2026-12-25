@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
+import type { Html5Qrcode } from "html5-qrcode";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ApiError,
   apiRequest,
@@ -198,13 +199,21 @@ function BusinessLine({ title, business }: { title: string; business: PublicBusi
 }
 
 function HistoryTimeline({ history }: { history: HistoryEntry[] }) {
+  const reduce = useReducedMotion();
   if (history.length === 0) {
     return <EmptyState>Aucun événement enregistré pour ce carton pour le moment.</EmptyState>;
   }
   return (
     <ol className="relative ml-2 space-y-4 border-l-2 border-[#D9A441]/50 pl-5">
       {history.map((entry, index) => (
-        <li key={`${entry.tx_hash}-${entry.log_index}-${index}`} className="relative">
+        <motion.li
+          key={`${entry.tx_hash}-${entry.log_index}-${index}`}
+          className="relative"
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
           <span
             aria-hidden="true"
             className="absolute -left-[1.72rem] top-1 h-3 w-3 rounded-full border-2 border-[#D9A441] bg-[#F2E9D8] dark:bg-[#0B1F1A]"
@@ -217,7 +226,7 @@ function HistoryTimeline({ history }: { history: HistoryEntry[] }) {
             {shortHex(entry.actor, 5)}
           </p>
           <p className="break-all font-mono text-[10px] opacity-55">{entry.tx_hash}</p>
-        </li>
+        </motion.li>
       ))}
     </ol>
   );
@@ -347,6 +356,8 @@ export function VerificationPage({
       if (!navigator.mediaDevices?.getUserMedia) {
         throw { name: "NotSupportedError" };
       }
+      // Load the camera library only when the user opens the camera.
+      const { Html5Qrcode } = await import("html5-qrcode");
       const scanner = new Html5Qrcode(READER_ID, { verbose: false });
       scannerRef.current = scanner;
       await scanner.start(
@@ -537,12 +548,12 @@ export function VerificationPage({
               <div
                 role="img"
                 aria-label={`Résultat : ${info.label}`}
-                className={`seal-stamp flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-full border-4 ${SEAL_TONES[info.tone]}`}
+                className={`seal-stamp relative flex h-36 w-36 shrink-0 flex-col items-center justify-center rounded-full border-4 shadow-[0_0_0_6px_currentColor]/10 ${SEAL_TONES[info.tone]}`}
               >
-                <span aria-hidden="true" className="text-3xl font-bold">
+                <span aria-hidden="true" className="text-4xl font-bold leading-none">
                   {info.symbol}
                 </span>
-                <span className="px-2 font-serif text-sm font-semibold uppercase tracking-wide">
+                <span className="mt-1 px-2 text-center font-serif text-sm font-semibold uppercase leading-tight tracking-wide">
                   {info.label}
                 </span>
               </div>
