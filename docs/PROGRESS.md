@@ -76,6 +76,15 @@ Phase 5 — Public verification page, QR generation and scanning, customer featu
 - Checks: `npm run build` passes after each page commit (Vite chunk-size warning only, from wagmi/viem); `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (same as baseline). Tag `after-design`.
 - Not browser-verified: landing visuals, scroll route drawing, counter animation, Lenis scroll, modal/toast/tab animation, seal look, charts layout on mobile, dark/light contrast, camera capture. The dev server was started and served `/` and `/verifier` with HTTP 200.
 
+## Phase 7 (without Sepolia deployment) — DONE
+- `docs/SECURITY.md`: review against SPEC sections 5 and 6 with evidence for each rule and 12 known limits (physical genuineness cannot be proven, in-memory rate limit, no email alerts, no CSP, local dev keys are public, etc.).
+- `scripts/seed.sh`: grants on-chain roles for Anvil accounts 1/2/3 from the admin key and inserts approved actors (COOP-001, TRN-001, SEL-001) and a product sheet in PostgreSQL (emails overridable with DEMO_*_EMAIL).
+- `scripts/demo.sh`: full journey on chain with test actors, prints every tx hash; with BACKEND_URL also verifies the sold code via `POST /api/verify`.
+- `scripts/e2e-anvil.sh`: fresh Anvil on temporary ports, deploy, backend with 200 ms indexer, seed, demo, refusal checks (wrong wallet, skipped step, fake code UNKNOWN, cancelled carton CANCELLED), indexer-vs-chain count. Run result: E2E PASSED; 18 chain History logs = 18 `chain_events` rows; verify returned `SOLD` with `CARTON_CREATED`, `CARTON_OPENED`, `UNIT_SOLD` and origin COOP-001 / holder SEL-001.
+- `README.md`: exact commands from a clean clone (install, env, database incl. temp cluster recipe, Anvil + deploy, backend, frontend, seed/demo/e2e scripts, tests, structure).
+- `docs/DEPLOY_SEPOLIA.md`: prepared deployment steps and env values; NOT executed, no key requested.
+- Final checks after Phase 7: `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (same counts as the `before-design` baseline); `npm run build` passes.
+
 ## Next task
 - Wait for user "OK". Then Phase 6: landing page, animations, design polish.
 - How to test Phase 5 by hand:

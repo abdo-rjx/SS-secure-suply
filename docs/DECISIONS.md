@@ -106,3 +106,9 @@ Format: choice — reason — exact version.
 - Verifier: `VerificationPage` lazy; `html5-qrcode` loaded with dynamic `import()` only when the camera starts, so the verifier chunk stays small. Seal stamp is the one strong moment.
 - Dashboards: own `BarChart` and `StatCard` (`components/Charts.tsx`) with real chain data only. No chart library added (evilcharts needs Recharts/ECharts; not installed).
 - Tag `after-design` marks the end of Phase 6.
+
+## Phase 7
+- Scripts live in `scripts/` (bash + cast + psql + curl, no new dependency, no Python). Anvil default test keys are hardcoded there because they are public local-chain keys; `README.md` and `docs/SECURITY.md` warn never to use them on Sepolia.
+- `scripts/e2e-anvil.sh` starts a throwaway Anvil on a configurable port, deploys with `forge create`, starts the built backend binary with `INDEXER_POLL_INTERVAL_MS=200`, and checks refusals plus indexer parity. `seed.sh` inserts actors directly in PostgreSQL because the seeded `@trace.local` emails cannot complete Google login; real Google accounts can be used by overriding the DEMO_*_EMAIL values or by approving through the admin UI.
+- Security review is `docs/SECURITY.md`; prepared Sepolia steps are `docs/DEPLOY_SEPOLIA.md` (not executed, per instruction).
+- Final test counts equal the `before-design` baseline (`forge` 193, `cargo` 42, frontend build OK). Tags: `before-design`, `after-design`.
