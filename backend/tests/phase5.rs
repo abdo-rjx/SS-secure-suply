@@ -124,6 +124,101 @@ async fn page_refresh_with_same_scan_id_is_not_counted(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn no_raw_unit_code_is_stored_or_returned(pool: PgPool) {
+    use sha2::{Digest, Sha256};
+
+    let chain = Arc::new(MockChain::new());
+    let app = app_with_chain(pool.clone(), chain.clone());
+    let origin = hex_wallet(0xa1);
+    let holder = hex_wallet(0xb2);
+
+    let code = "51PB1X9SFP0WC2JEJBBHPQX3WG";
+    let hash = code_hash_hex(code);
+    chain.set_unit(&hash, unit(71, &holder, true, false));
+    chain.set_carton(carton(71, &origin, &holder, 3, true));
+
+    // The client scan id is stored only as a SHA-256 hash. Use a scan id that
+    // contains the raw code to prove the database does not keep it.
+    let scan_id = format!("scan-{code}");
+    let (status, body) = verify(&app, code, Some(&scan_id)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert!(!body.to_string().contains(code), "verify response leaked raw code: {body}");
+
+    let expected_scan_hash = hex::encode(Sha256::digest(scan_id.as_bytes()));
+    let (stored_scan, stored_code_hash): (String, String) =
+        sqlx::query_as("SELECT scan_id, code_hash FROM verification_scans")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(stored_scan, expected_scan_hash);
+    assert_ne!(stored_scan, scan_id);
+    assert_eq!(stored_code_hash, hash);
+
+    // Saved product and report: responses and rows contain only the hash.
+    let (customer, _) = common::session_for(&pool, "sub-cust", "cust@example.com").await;
+    let (status, _, saved) = common::send(
+        &app,
+        common::post_json("/api/customer/saved", &json!({ "code_hash": hash }), Some(&customer)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{saved}");
+    assert!(!saved.to_string().contains(code), "saved response leaked raw code: {saved}");
+    let (status, _, report) = common::send(
+        &app,
+        common::post_json("/api/reports", &json!({ "code_hash": hash }), None),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{report}");
+    assert!(!report.to_string().contains(code), "report response leaked raw code: {report}");
+
+    // Trigger an alert, then scan every text column of all Phase 5 tables.
+    let config = backend::config::Config {
+        verify_sold_threshold: 0,
+        verify_any_threshold: 0,
+        verify_rate_limit: 100,
+        ..common::test_config()
+    };
+    let app2 = app_with_config(pool.clone(), chain.clone(), config);
+    let (status, body) = verify(&app2, code, Some("scan-alert")).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["warning"], true);
+
+    // Build the LIKE pattern from the code characters (no wildcard in Crockford Base32).
+    let pattern = format!("%{code}%");
+    let checks = [
+        ("SELECT count(*) FROM verification_scans WHERE code_hash LIKE $1 OR scan_id LIKE $1", "verification_scans"),
+        ("SELECT count(*) FROM saved_products WHERE code_hash LIKE $1 OR coalesce(carton_id::text, '') LIKE $1", "saved_products"),
+        ("SELECT count(*) FROM reports WHERE code_hash LIKE $1 OR message LIKE $1 OR coalesce(cooperative_address, '') LIKE $1", "reports"),
+        ("SELECT count(*) FROM alerts WHERE code_hash LIKE $1 OR coalesce(cooperative_address, '') LIKE $1", "alerts"),
+        ("SELECT count(*) FROM unit_verifications WHERE code_hash LIKE $1", "unit_verifications"),
+    ];
+    for (sql, table) in checks {
+        let (found,): (i64,) = sqlx::query_as(sql).bind(&pattern).fetch_one(&pool).await.unwrap();
+        assert_eq!(found, 0, "raw unit code found in {table}");
+    }
+
+    // Low-level check: the raw code does not appear in any text column of these tables.
+    let raw_rows: i64 = sqlx::query_scalar(
+        "SELECT (
+            SELECT count(*) FROM verification_scans WHERE code_hash = $1 OR scan_id = $1
+         ) + (
+            SELECT count(*) FROM saved_products WHERE code_hash = $1
+         ) + (
+            SELECT count(*) FROM reports WHERE code_hash = $1 OR message = $1
+         ) + (
+            SELECT count(*) FROM alerts WHERE code_hash = $1
+         ) + (
+            SELECT count(*) FROM unit_verifications WHERE code_hash = $1
+         )",
+    )
+    .bind(code)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(raw_rows, 0);
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn saved_products_need_login_and_existing_code(pool: PgPool) {
     let chain = Arc::new(MockChain::new());
     let app = app_with_chain(pool.clone(), chain.clone());

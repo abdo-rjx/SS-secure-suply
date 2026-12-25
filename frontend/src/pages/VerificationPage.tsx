@@ -92,12 +92,38 @@ const HISTORY_LABELS: Record<string, string> = {
   UNIT_SOLD: "Unité vendue",
 };
 
-function normalizeKey(code: string): string {
-  return code.trim().toUpperCase().replace(/[\s-]/g, "");
+const SCAN_KEY_PREFIX = "trace-scan-id:";
+const SCAN_KEY_RE = /^(?:[0-9a-f]{64}|fnv-[0-9a-f]{8})$/;
+
+function canonicalCode(code: string): string {
+  return code
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .replace(/[IL]/g, "1")
+    .replace(/O/g, "0");
 }
 
-function newScanId(code: string): string {
-  const key = `trace-scan-id:${normalizeKey(code)}`;
+// The sessionStorage key is a SHA-256 hash of the canonical code, never the raw code.
+async function codeStorageKey(code: string): Promise<string> {
+  const bytes = new TextEncoder().encode(canonicalCode(code));
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  // Fallback key hash only (non-cryptographic) when SubtleCrypto is unavailable.
+  let h = 0x811c9dc5;
+  for (const b of bytes) {
+    h ^= b;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `fnv-${h.toString(16).padStart(8, "0")}`;
+}
+
+async function newScanId(code: string): Promise<string> {
+  const key = `${SCAN_KEY_PREFIX}${await codeStorageKey(code)}`;
   const id =
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -106,9 +132,27 @@ function newScanId(code: string): string {
   return id;
 }
 
-function currentScanId(code: string): string {
-  const key = `trace-scan-id:${normalizeKey(code)}`;
-  return window.sessionStorage.getItem(key) ?? newScanId(code);
+async function currentScanId(code: string): Promise<string> {
+  const key = `${SCAN_KEY_PREFIX}${await codeStorageKey(code)}`;
+  const existing = window.sessionStorage.getItem(key);
+  if (existing) return existing;
+  return newScanId(code);
+}
+
+// Remove old keys that contained the raw code (created by the first Phase 5 build).
+function purgeLegacyScanKeys() {
+  try {
+    const stale: string[] = [];
+    for (let i = 0; i < window.sessionStorage.length; i += 1) {
+      const key = window.sessionStorage.key(i);
+      if (!key || !key.startsWith(SCAN_KEY_PREFIX)) continue;
+      const suffix = key.slice(SCAN_KEY_PREFIX.length);
+      if (!SCAN_KEY_RE.test(suffix)) stale.push(key);
+    }
+    for (const key of stale) window.sessionStorage.removeItem(key);
+  } catch {
+    // Storage may be unavailable (private mode); verification still works.
+  }
 }
 
 function extractCode(raw: string): string {
@@ -222,7 +266,7 @@ export function VerificationPage({
     setReportState("idle");
     setReportError(null);
     try {
-      const scanId = freshScan ? newScanId(code) : currentScanId(code);
+      const scanId = freshScan ? await newScanId(code) : await currentScanId(code);
       const res = await apiRequest<VerifyResponse>("/api/verify", {
         method: "POST",
         body: { code, scan_id: scanId },
@@ -233,6 +277,10 @@ export function VerificationPage({
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    purgeLegacyScanKeys();
   }, []);
 
   // Read the code from the URL fragment, then remove it from the address bar.

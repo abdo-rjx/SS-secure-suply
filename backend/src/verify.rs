@@ -1,4 +1,5 @@
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 
 use crate::codes::{code_hash_hex, normalize_code};
@@ -69,13 +70,15 @@ pub async fn verify_code(
     scan_id: Option<&str>,
 ) -> Result<VerifyResponse, AppError> {
     let code = normalize_code(raw_code)?;
-    let scan_id = match scan_id {
+    // Only a SHA-256 hash of the client scan id is stored. Even if a client sent
+    // something derived from the unit code, the database never gets raw code.
+    let scan_hash = match scan_id {
         Some(raw) => {
             let s = raw.trim();
             if s.is_empty() || s.len() > 100 || !s.chars().all(|c| c.is_ascii_graphic()) {
                 return Err(AppError::bad_request("invalid_scan_id"));
             }
-            Some(s.to_string())
+            Some(hex::encode(Sha256::digest(s.as_bytes())))
         }
         None => None,
     };
@@ -122,9 +125,9 @@ pub async fn verify_code(
         "ORIGINAL"
     };
 
-    // A scan id is stored once per code. The same id (for example after a page
+    // A scan id hash is stored once per code. The same id (for example after a page
     // refresh) does not increment the verification count.
-    let is_new_scan = match &scan_id {
+    let is_new_scan = match &scan_hash {
         Some(s) => {
             let res = sqlx::query(
                 "INSERT INTO verification_scans (code_hash, scan_id) VALUES ($1, $2) \
