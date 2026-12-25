@@ -7,6 +7,12 @@
   --font-serif: "Fraunces", ui-serif, Georgia, serif;
 }
 
+:root {
+  --dur-quick: 150ms;
+  --dur-calm: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 html {
   color-scheme: light;
 }
@@ -39,6 +45,85 @@ html.dark body {
 :focus-visible {
   outline: 2px solid #d9a441;
   outline-offset: 2px;
+}
+
+/* Transitions.dev — Modal open / close (MIT). Source: https://transitions.dev/transitions/modal-open-close/ */
+.t-modal {
+  transform-origin: center;
+  transform: scale(0.96);
+  opacity: 0;
+  transition:
+    transform var(--dur-calm) var(--ease-out),
+    opacity var(--dur-calm) var(--ease-out);
+  will-change: transform, opacity;
+}
+.t-modal.is-open {
+  transform: scale(1);
+  opacity: 1;
+}
+.t-modal-backdrop {
+  animation: fade-in var(--dur-calm) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-modal {
+    transition: none !important;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise-in {
+  animation: rise-in var(--dur-calm) var(--ease-out) both;
+}
+
+/* Own simple toast (no third-party code). */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.toast-in {
+  animation: toast-in var(--dur-calm) var(--ease-out) both;
+}
+
+/* Own skeleton shimmer: transform/opacity only. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.skeleton {
+  background-color: color-mix(in srgb, #0b1f1a 10%, transparent);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+html.dark .skeleton {
+  background-color: color-mix(in srgb, #f2e9d8 12%, transparent);
 }
 
 /* Printable QR sheet: only the sheet is printed. */
@@ -77,12 +162,17 @@ html.dark body {
   }
 }
 
+/* Verification seal stamp: the one strong moment on the verifier page. */
 @keyframes seal-in {
-  from {
+  0% {
     opacity: 0;
-    transform: scale(1.12) rotate(-3deg);
+    transform: scale(1.25) rotate(-14deg);
   }
-  to {
+  60% {
+    opacity: 1;
+    transform: scale(0.96) rotate(-3deg);
+  }
+  100% {
     opacity: 1;
     transform: scale(1) rotate(-3deg);
   }
@@ -90,5 +180,35 @@ html.dark body {
 
 .seal-stamp {
   transform: rotate(-3deg);
-  animation: seal-in 0.35s ease-out both;
+  animation: seal-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Landing: own simple animated carton and route. */
+@keyframes carton-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.carton-float {
+  animation: carton-float 5s ease-in-out infinite;
+}
+
+@keyframes glow-drift {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate3d(-4%, -2%, 0) scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+.glow-drift {
+  animation: glow-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
 }

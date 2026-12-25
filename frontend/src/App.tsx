@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { apiRequest, describeError, setCsrfToken, type MeResponse } from "./api";
 import { ROLE_LABEL } from "./chain";
 import { AdminDashboard } from "./pages/AdminDashboard";
@@ -13,7 +14,12 @@ import { CooperativeDashboard } from "./pages/CooperativeDashboard";
 import { CustomerSpace } from "./pages/CustomerSpace";
 import { SellerDashboard } from "./pages/SellerDashboard";
 import { TransporterDashboard } from "./pages/TransporterDashboard";
-import { VerificationPage } from "./pages/VerificationPage";
+
+// Lazy-load the landing page and the public verifier to keep the first load light.
+const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.Landing })));
+const VerificationPage = lazy(() =>
+  import("./pages/VerificationPage").then((m) => ({ default: m.VerificationPage })),
+);
 import { Button, Notice, Spinner } from "./ui";
 import { ThemeToggle } from "./wallet-ui";
 import { useDisconnect } from "wagmi";
@@ -67,6 +73,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
   const [onboardingFlow, setOnboardingFlow] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [dark, setDark] = useState(() => {
     if (typeof window === "undefined") return false;
     const stored = window.localStorage.getItem("theme");
@@ -107,6 +114,7 @@ export default function App() {
   const handleLoggedIn = useCallback((next: MeResponse) => {
     setCsrfToken(next.csrf_token);
     setOnboardingFlow(false);
+    setShowLogin(false);
     setMe(next);
   }, []);
 
@@ -123,6 +131,7 @@ export default function App() {
     }
     setCsrfToken(null);
     setOnboardingFlow(false);
+    setShowLogin(false);
     setMe(null);
   }
 
@@ -148,18 +157,39 @@ export default function App() {
   const isVerifier = /^\/verifier\/?$/.test(window.location.pathname);
   if (isVerifier) {
     return (
-      <VerificationPage
-        me={me}
-        dark={dark}
-        onToggleTheme={toggleTheme}
-        onLoggedIn={handleLoggedIn}
-        onLogout={logout}
-      />
+      <Suspense
+        fallback={
+          <main className="flex min-h-screen items-center justify-center p-5">
+            <Spinner label="Chargement de la vérification…" />
+          </main>
+        }
+      >
+        <VerificationPage
+          me={me}
+          dark={dark}
+          onToggleTheme={toggleTheme}
+          onLoggedIn={handleLoggedIn}
+          onLogout={logout}
+        />
+      </Suspense>
     );
   }
 
   if (!me) {
-    return <LoginPage onLoggedIn={handleLoggedIn} />;
+    if (showLogin) {
+      return <LoginPage onLoggedIn={handleLoggedIn} onBack={() => setShowLogin(false)} />;
+    }
+    return (
+      <Suspense
+        fallback={
+          <main className="flex min-h-screen items-center justify-center p-5">
+            <Spinner label="Chargement…" />
+          </main>
+        }
+      >
+        <Landing dark={dark} onToggleTheme={toggleTheme} onLogin={() => setShowLogin(true)} />
+      </Suspense>
+    );
   }
 
   if (me.is_admin) {

@@ -102,7 +102,13 @@ export function GoogleSignInButton({
   );
 }
 
-export function LoginPage({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void }) {
+export function LoginPage({
+  onLoggedIn,
+  onBack,
+}: {
+  onLoggedIn: (me: MeResponse) => void;
+  onBack?: () => void;
+}) {
   const buttonRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,7 +168,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void
   }, [onLoggedIn]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 p-5">
       <div className="text-center">
         <p className="mb-2 text-sm uppercase tracking-[0.2em] opacity-60">Registre vivant</p>
         <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
@@ -184,9 +190,14 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void
         {busy ? <Spinner label="Connexion en cours…" /> : null}
         {error ? <Notice tone="error">{error}</Notice> : null}
       </Card>
-      <p className="text-center text-xs opacity-60">
-        Page publique de vérification : les visiteurs n'ont pas besoin de compte.
-      </p>
+      <div className="flex flex-col items-center gap-2 text-center text-xs opacity-70">
+        {onBack ? (
+          <button type="button" onClick={onBack} className="underline">
+            Retour à l'accueil
+          </button>
+        ) : null}
+        <p>Page publique de vérification : les visiteurs n'ont pas besoin de compte.</p>
+      </div>
     </main>
   );
 }

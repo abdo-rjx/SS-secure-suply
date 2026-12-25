@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import type { TxState } from "./wallet-ui";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
@@ -55,7 +55,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100",
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -186,6 +186,94 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
+/** Own simple skeleton block (no third-party code). */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden="true" className={cx("skeleton rounded-xl", className ?? "h-4 w-full")} />;
+}
+
+/** Own simple toast, announced to screen readers. */
+export function Toast({
+  message,
+  tone = "info",
+  onDismiss,
+}: {
+  message: string;
+  tone?: NoticeTone;
+  onDismiss?: () => void;
+}) {
+  useEffect(() => {
+    if (!onDismiss) return;
+    const timer = window.setTimeout(onDismiss, 5000);
+    return () => window.clearTimeout(timer);
+  }, [onDismiss]);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cx(
+        "toast-in fixed bottom-4 left-1/2 z-[60] w-[min(92vw,24rem)] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-lg backdrop-blur",
+        NOTICE_TONES[tone],
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span>{message}</span>
+        {onDismiss ? (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Fermer la notification"
+            className="shrink-0 rounded px-1 text-base leading-none opacity-70 hover:opacity-100"
+          >
+            ✕
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Own simple tabs with a sliding indicator. */
+export function Tabs({
+  tabs,
+  active,
+  onChange,
+  ariaLabel,
+}: {
+  tabs: Array<{ value: string; label: string }>;
+  active: string;
+  onChange: (value: string) => void;
+  ariaLabel?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-[#0B1F1A]/10 bg-[#0B1F1A]/5 p-1 dark:border-[#F2E9D8]/10 dark:bg-[#F2E9D8]/5"
+    >
+      {tabs.map((tab) => {
+        const isActive = tab.value === active;
+        return (
+          <button
+            key={tab.value}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onChange(tab.value)}
+            className={cx(
+              "min-h-9 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
+              isActive
+                ? "bg-[#0B1F1A] text-[#F2E9D8] dark:bg-[#D9A441] dark:text-[#0B1F1A]"
+                : "opacity-75 hover:opacity-100",
+            )}
+          >
+            {tab.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TxStatus({ state }: { state: TxState }) {
   if (state.status === "idle") return null;
   const tone: NoticeTone =
@@ -211,16 +299,30 @@ export function Modal({
   onClose: () => void;
   wide?: boolean;
 }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
+      <button
+        type="button"
+        aria-label="Fermer la fenêtre"
+        onClick={onClose}
+        className="t-modal-backdrop absolute inset-0 cursor-default bg-black/50"
+      />
       <div
         className={cx(
-          "max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-[#F2E9D8] p-5 text-[#0B1F1A] shadow-xl dark:bg-[#102a23] dark:text-[#F2E9D8] sm:rounded-2xl",
+          "t-modal is-open relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-[#F2E9D8] p-5 text-[#0B1F1A] shadow-xl dark:bg-[#102a23] dark:text-[#F2E9D8] sm:rounded-2xl",
           wide ? "max-w-4xl" : "max-w-xl",
         )}
       >
