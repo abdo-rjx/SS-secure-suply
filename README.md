@@ -119,6 +119,26 @@ DATABASE_URL=postgres://postgres@127.0.0.1:55432/trace_e2e RPC_PORT=18545 API_PO
   bash scripts/e2e-anvil.sh
 ```
 
+- `scripts/e2e-ui.sh` runs Playwright browser tests on a fresh Anvil chain, a test database,
+  the real backend and the Vite frontend. A local test wallet provider simulates MetaMask
+  and locally signed ID tokens with a test JWKS simulate Google (no login bypass in
+  production code). It covers onboarding, admin approval, product, carton, order, transport,
+  reception, sale and public verification, plus fake code, wrong wallet, rejected
+  transaction and refused camera. It needs an EMPTY database:
+
+```bash
+cd frontend && npx playwright install chromium && cd ..
+createdb -h 127.0.0.1 -p 55432 -U postgres trace_ui
+DATABASE_URL=postgres://postgres@127.0.0.1:55432/trace_ui bash scripts/e2e-ui.sh
+```
+
+  Screenshots (360 px and desktop, light and dark) are written to `docs/screenshots/`
+  (gitignored).
+
+- Production mode: set `APP_ENV=production`. The backend then refuses any non-default
+  `GOOGLE_JWKS_URL` (only the real Google certs URL is accepted). `APP_ENV` defaults to
+  `development`.
+
 ## 6. Tests
 
 ```bash
@@ -128,8 +148,9 @@ cd ../backend && DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability c
 cd ../frontend && npm run build
 ```
 
-Expected: 193 Foundry tests pass, 42 backend tests pass (7 unit + 17 api + 9 phase3 +
-4 phase4 + 5 phase5), frontend build passes (Vite chunk-size warning only).
+Expected: 193 Foundry tests pass, 45 backend tests pass (10 unit + 17 api + 9 phase3 +
+4 phase4 + 5 phase5), frontend build passes (Vite chunk-size warning only), and 9 Playwright
+tests pass with `scripts/e2e-ui.sh`.
 
 ## 7. Structure
 
@@ -137,6 +158,7 @@ Expected: 193 Foundry tests pass, 42 backend tests pass (7 unit + 17 api + 9 pha
 contracts/  Solidity contract (Traceability.sol), Foundry tests, shared hash vector
 backend/    Axum API, SQLx migrations, Google auth, wallet linking, indexer, verifier
 frontend/   React app: landing, verifier, login/onboarding, admin and role dashboards
-docs/       SPEC, PROGRESS, DECISIONS, SECURITY, CREDITS, DEPLOY_SEPOLIA
-scripts/    seed.sh, demo.sh, e2e-anvil.sh
+docs/       SPEC, PROGRESS, DECISIONS, SECURITY, CREDITS, DEPLOY_SEPOLIA, screenshots/
+scripts/    seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh
+frontend/e2e/  Playwright tests, test wallet helper, fake GIS script, test JWKS server
 ```

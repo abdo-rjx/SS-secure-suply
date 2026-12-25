@@ -166,17 +166,24 @@ function extractCode(raw: string): string {
 }
 
 function cameraErrorMessage(err: unknown): string {
+  // html5-qrcode rejects with a plain string ("Error getting userMedia, error = NotAllowedError: ...")
+  // rather than the original DOMException, so inspect both the object and its text.
   const name = (err as { name?: string } | null)?.name ?? "";
-  if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+  const message =
+    typeof err === "string"
+      ? err
+      : ((err as { message?: string } | null)?.message ?? "");
+  const text = `${name} ${message}`;
+  if (/NotAllowedError|PermissionDeniedError|SecurityError|Permission denied/i.test(text)) {
     return "Accès à la caméra refusé. Autorisez la caméra dans le navigateur ou saisissez le code à la main.";
   }
-  if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") {
+  if (/NotFoundError|DevicesNotFoundError|OverconstrainedError|Requested device not found/i.test(text)) {
     return "Aucune caméra trouvée. Saisissez le code à la main.";
   }
-  if (name === "NotReadableError" || name === "TrackStartError") {
+  if (/NotReadableError|TrackStartError|Could not start video source/i.test(text)) {
     return "La caméra est déjà utilisée par une autre application. Saisissez le code à la main.";
   }
-  if (name === "NotSupportedError") {
+  if (/NotSupportedError|Camera streaming not supported|mediaDevices|secure context/i.test(text)) {
     return "Ce navigateur ne permet pas de scanner avec la caméra. Saisissez le code à la main.";
   }
   return "Impossible de démarrer la caméra. Saisissez le code à la main.";
@@ -293,7 +300,9 @@ export function VerificationPage({
   }, []);
 
   // Read the code from the URL fragment, then remove it from the address bar.
-  useEffect(() => {
+  // Listening to hashchange also covers a QR link opened while the verifier page
+  // is already open in the same tab (the browser does not remount the page).
+  const handleFragment = useCallback(() => {
     const rawFragment = window.location.hash.replace(/^#/, "");
     if (!rawFragment) return;
     window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -304,8 +313,14 @@ export function VerificationPage({
       // Keep the raw fragment.
     }
     setCodeInput(code);
-    runVerify(code, false);
+    void runVerify(code, false);
   }, [runVerify]);
+
+  useEffect(() => {
+    handleFragment();
+    window.addEventListener("hashchange", handleFragment);
+    return () => window.removeEventListener("hashchange", handleFragment);
+  }, [handleFragment]);
 
   useEffect(() => {
     return () => {
@@ -440,25 +455,25 @@ export function VerificationPage({
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-[#0B1F1A]/10 bg-[#F2E9D8]/90 backdrop-blur dark:border-[#F2E9D8]/10 dark:bg-[#0B1F1A]/90">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <a href="/" aria-label="Accueil" className="inline-flex items-center">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3">
+          <a href="/" aria-label="Accueil" className="inline-flex shrink-0 items-center">
             <BrandMark />
           </a>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {me ? (
               <>
-                <div className="text-right text-xs">
+                <div className="hidden text-right text-xs sm:block">
                   <p className="font-medium">{me.user.name ?? me.user.email}</p>
                   <p className="opacity-65">Connecté</p>
                 </div>
-                <Button variant="ghost" onClick={onLogout}>
+                <Button variant="ghost" className="whitespace-nowrap" onClick={onLogout}>
                   Se déconnecter
                 </Button>
               </>
             ) : (
               <a
                 href="/"
-                className="inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#0B1F1A]/5 dark:hover:bg-[#F2E9D8]/10"
+                className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium hover:bg-[#0B1F1A]/5 dark:hover:bg-[#F2E9D8]/10"
               >
                 Espace acteur
               </a>

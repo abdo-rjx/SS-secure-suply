@@ -2,6 +2,15 @@
 
 Format: choice — reason — exact version.
 
+## Browser E2E tests (after Phase 7)
+- Playwright — browser E2E harness — `@playwright/test` 1.66.1 (dev dependency, exact version, lock file committed); Chromium 161.0.8219.4 installed locally with `npx playwright install chromium`. Reason: the user asked for real browser tests against Anvil and a test database, with screenshots at 360 px and desktop in light and dark.
+- Production guard — new backend env `APP_ENV` (default `development`). `APP_ENV=production` refuses any `GOOGLE_JWKS_URL` other than the default Google certs URL (`validate_jwks_url` in `backend/src/config.rs`). Reason: the test JWKS must never be accepted in production. Empty `GOOGLE_JWKS_URL` now falls back to the default (fixes `.env.example` with a blank value).
+- Test Google login — `frontend/e2e/fixtures/test-rsa-key.pem` (test-only RSA key) signs RS256 ID tokens in Node; `frontend/e2e/jwks-server.mjs` serves the public JWK; Playwright intercepts `https://accounts.google.com/gsi/client` with a fake button that calls the GIS callback with the test token. Backend runs with `GOOGLE_CLIENT_ID=test-client-id.apps.googleusercontent.com`, `GOOGLE_JWKS_URL=http://127.0.0.1:18082/.well-known/jwks.json`, `APP_ENV=test`. No login bypass in production code.
+- Test MetaMask — `context.exposeBinding("__walletRpc")` + `addInitScript` installs an EIP-1193 provider at `window.ethereum`. Node signs `personal_sign` and raw transactions with viem (`privateKeyToAccount`) using the public Anvil default keys; `eth_call` preflight decodes contract custom errors from the contract artifact; `rejectNext` returns code 4001 to test rejected transactions. No test hook in production code.
+- E2E orchestration — `scripts/e2e-ui.sh` starts Anvil (18546), deploys, starts the test JWKS server (18082), the backend (18081, indexer 200 ms) and Vite (5173), then runs Playwright. Requires an empty database in `DATABASE_URL` (fails if tables already exist).
+- Screenshots — `frontend/e2e/helpers.ts` `capture()` saves 360/1440 light/dark PNG to `docs/screenshots/` (gitignored) and records horizontal overflow or clipped header children as layout issues; the suite fails if any layout issue is found. The carton modal is captured as a viewport screenshot, other pages full page, after scrolling to top.
+- Bugs found by the tests/screenshots and fixed: verifier `hashchange` handling for same-page QR fragment navigation; camera refusal message for plain-string errors from `html5-qrcode`; empty `GOOGLE_JWKS_URL` fallback; 360 px header wrapping/clipping on landing and dashboards; raw English role/status labels on the status page and cooperative footer. No new feature added.
+
 ## Phase 0
 - Stack is locked by section 2 of the spec.
 - Foundry — contract toolchain — forge/anvil/cast 1.11.0 (solc 0.8.39, forge-std from `forge init`).

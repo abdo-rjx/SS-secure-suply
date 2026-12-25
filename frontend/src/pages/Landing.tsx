@@ -360,7 +360,7 @@ export function Landing({
             </a>
             <a
               href="/verifier"
-              className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm font-medium opacity-80 transition-opacity duration-150 hover:opacity-100"
+              className="hidden min-h-10 items-center whitespace-nowrap rounded-xl px-3 text-sm font-medium opacity-80 transition-opacity duration-150 hover:opacity-100 sm:inline-flex"
             >
               Vérifier
             </a>
@@ -368,7 +368,7 @@ export function Landing({
             <button
               type="button"
               onClick={onLogin}
-              className="inline-flex min-h-10 items-center rounded-xl bg-[#0B1F1A] px-4 py-2 text-sm font-medium text-[#F2E9D8] transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-[#D9A441] dark:text-[#0B1F1A]"
+              className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-xl bg-[#0B1F1A] px-4 py-2 text-sm font-medium text-[#F2E9D8] transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100 dark:bg-[#D9A441] dark:text-[#0B1F1A]"
             >
               Espace acteur
             </button>
@@ -483,7 +483,9 @@ export function Landing({
         <section className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6">
           <Reveal>
             <div className="rounded-2xl border border-[#D9A441]/40 bg-[#D9A441]/10 p-6 text-center sm:p-8">
-              <h2 className="font-serif text-2xl font-semibold">Un doute sur un produit ?</h2>
+              <h2 className="text-balance font-serif text-2xl font-semibold">
+                Un doute sur un produit ?
+              </h2>
               <p className="mx-auto mt-2 max-w-xl text-sm opacity-80">
                 Scannez le QR code de l'unité ou saisissez le code écrit sur l'étiquette. Le
                 résultat s'affiche en moins d'une seconde, sans compte.

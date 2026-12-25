@@ -39,6 +39,7 @@ verification separately with `forge verify-contract <address> src/Traceability.s
 Backend:
 ```
 DATABASE_URL=postgres://<user>:<pass>@<host>:5432/traceability
+APP_ENV=production
 GOOGLE_CLIENT_ID=<google client id>
 ADMIN_EMAIL=<admin google email>
 RPC_URL=$SEPOLIA_RPC_URL
@@ -67,6 +68,8 @@ VITE_SITE_URL=https://<your frontend domain>
 
 ## 4. Before going live
 
+- Keep `APP_ENV=production`: the backend refuses any non-default `GOOGLE_JWKS_URL` in
+  production mode (a test JWKS is rejected at startup).
 - `COOKIE_SECURE=true` and HTTPS on both frontend and API; frontend and API on the same
   site (or same parent domain) so session cookies are sent.
 - Set `INDEXER_START_BLOCK` to the deployment block so the indexer does not scan from 0.

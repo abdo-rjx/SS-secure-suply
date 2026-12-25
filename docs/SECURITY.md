@@ -38,7 +38,7 @@ Additional notes:
 | Requirement | Status | Evidence |
 |---|---|---|
 | Holds NO private keys | Done | Backend never signs transactions. Every state change is signed by the actor in MetaMask; the backend only reads the chain and stores tx hashes for admin actions. |
-| Google ID token verified server-side | Done | `auth/google.rs`: RS256 only, `kid` lookup in Google JWKS with cache, issuer check, audience (`GOOGLE_CLIENT_ID`), expiry with 30 s leeway, `email_verified` required. |
+| Google ID token verified server-side | Done | `auth/google.rs`: RS256 only, `kid` lookup in Google JWKS with cache, issuer check, audience (`GOOGLE_CLIENT_ID`), expiry with 30 s leeway, `email_verified` required. `APP_ENV=production` refuses any non-default `GOOGLE_JWKS_URL` at startup (`validate_jwks_url`), so a test JWKS is rejected in production. |
 | Sessions in HttpOnly, Secure, SameSite cookies | Done | `sid` cookie HttpOnly + Secure + SameSite=Lax + Path=/; 24 h expiry. Database stores only SHA-256 of the token. `cookie_secure` defaults to true (`COOKIE_SECURE=false` only for local HTTP dev). |
 | CSRF protection | Done | Per-session `csrf` cookie must match `X-CSRF-Token` on every state-changing request with a session (login route exempt: no session yet). |
 | Check role and ownership on every protected route | Done | Extractors `CurrentUser` / `AdminUser`; routes check approved actor role (cooperative-only, actor required) and filter on the caller's own wallet (reports, alerts). Admin routes check `ADMIN_EMAIL`. |
@@ -84,6 +84,8 @@ Additional notes:
     Foundry tests, including forbidden callers and wrong states, but there is no invariant
     or fuzz campaign beyond the test vectors.
 11. **HTTPS in development.** Local Anvil and `http://localhost` are plain HTTP; cookies use
-    Secure by default, and `COOKIE_SECURE=false` is only for local development.
+    Secure by default, and `COOKIE_SECURE=false` is only for local development. Test JWKS is
+    only allowed outside production mode (`APP_ENV=production` refuses a custom
+    `GOOGLE_JWKS_URL`; set `APP_ENV=production` on any real deployment).
 12. **Sepolia deployment still has trust assumptions.** The admin key controls the contract
     owner wallet; losing it loses admin control. No deployment was done in Phase 7.

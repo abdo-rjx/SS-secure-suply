@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest, describeError, setCsrfToken, type ActorView, type MeResponse } from "../api";
 import { GOOGLE_CLIENT_ID, wandChainName } from "../config";
+import { ROLE_LABEL } from "../chain";
 import { Button, Card, Field, Input, Notice, Spinner, cx } from "../ui";
 import { friendlyWalletError } from "../wallet-ui";
 import { ConnectWallet, useMetaMaskInstalled } from "../wallet-ui";
@@ -467,7 +468,13 @@ export function StatusPage({
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <div>
             <dt className="opacity-60">Rôle</dt>
-            <dd className="font-medium">{actor.role}</dd>
+            <dd className="font-medium">{ROLE_LABEL[actor.role] ?? actor.role}</dd>
+          </div>
+          <div>
+            <dt className="opacity-60">Statut</dt>
+            <dd className="font-medium">
+              {{ pending: "En attente", approved: "Approuvé", rejected: "Refusé", suspended: "Suspendu" }[actor.status] ?? actor.status}
+            </dd>
           </div>
           <div>
             <dt className="opacity-60">Identifiant public</dt>

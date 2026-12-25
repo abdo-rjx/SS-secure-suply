@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current phase
-Phase 5 — Public verification page, QR generation and scanning, customer features — DONE (waiting for user "OK" before Phase 6)
+Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting for the user's manual test.
 
 ## Done tasks
 - Phase 0: tools checked, skeleton created, memory files, builds pass.
@@ -85,8 +85,23 @@ Phase 5 — Public verification page, QR generation and scanning, customer featu
 - `docs/DEPLOY_SEPOLIA.md`: prepared deployment steps and env values; NOT executed, no key requested.
 - Final checks after Phase 7: `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (same counts as the `before-design` baseline); `npm run build` passes.
 
+## Browser E2E tests (Playwright) — DONE
+- Production guard: new `APP_ENV` setting (default `development`). When `APP_ENV=production`, `Config::from_env` refuses any `GOOGLE_JWKS_URL` other than the default Google certs URL (3 unit tests in `backend/src/config.rs`). Also fixed config parsing: an empty `GOOGLE_JWKS_URL=` now falls back to the default instead of an empty URL.
+- Playwright 1.66.1 (dev dependency, exact) with Chromium installed locally. `frontend/playwright.config.ts`, `frontend/e2e/helpers.ts`, `frontend/e2e/flow.spec.ts`, `frontend/e2e/jwks-server.mjs`, fixture test RSA key `frontend/e2e/fixtures/test-rsa-key.pem` (test only).
+- Test wallet: injected EIP-1193 provider (`window.ethereum`) forwards requests to a Node binding; viem signs with Anvil default keys; preflight `eth_call` decodes contract custom errors; a flag makes `eth_sendTransaction` reject with code 4001. No login bypass or test hook in production code.
+- Google: `accounts.google.com/gsi/client` is intercepted with a fake button returning a locally RS256-signed ID token; the backend fetches the public key from the local test JWKS server (`GOOGLE_JWKS_URL`, `APP_ENV=test`). Admin email `admin@test.local`.
+- `scripts/e2e-ui.sh`: fresh Anvil (18546), deploy, JWKS server (18082), backend with 200 ms indexer, Vite dev server (5173), then Playwright. Needs an existing EMPTY PostgreSQL database (`DATABASE_URL`). Real run result: 9 Playwright tests passed; full flow through the UI (onboarding 3 roles, admin approval via MetaMask tx, product, carton, order, accept/release, pickup, logistic step, delivery, reception, open carton, sale) plus errors (fake code UNKNOWN, wrong wallet Unauthorized, rejected transaction, refused camera) and public verifier via `/verifier#<code>`.
+- Screenshots: 18 pages/states × 360/1440 × light/dark = 72 PNG in `docs/screenshots/` (gitignored). Capture helper checks horizontal page overflow and clipped header children at 360 px.
+- Bugs found and fixed from tests/screenshots:
+  1. Verifier did not react to a same-page fragment navigation (`/verifier#<code>` while `/verifier` was already open): the code stayed in the address bar and the page did not verify. Now a `hashchange` listener processes the fragment and strips it.
+  2. Refused camera showed the generic failure message because `html5-qrcode` rejects with a plain string, not the DOMException. `cameraErrorMessage` now inspects both object and text.
+  3. Empty `GOOGLE_JWKS_URL=` (from `.env.example`) produced an empty JWKS URL; now falls back to Google default.
+  4. Mobile 360 px header: actor dashboard header wrapped to 3 rows, landing "Espace acteur" and "Vérifier" were clipped. Header now stays on one row on mobile (user info hidden below `sm`), landing hides the secondary "Vérifier" link below `sm`; CTA heading uses `text-balance`.
+  5. French labels: Status page showed raw role/status (`cooperative`, `approved`) and the cooperative footer showed `Statut : approved`; now French labels.
+- Frontend lazy vendor note: no production code test hooks; test-only fixtures stay in `frontend/e2e/`.
+
 ## Next task
-- Wait for user "OK". Then Phase 6: landing page, animations, design polish.
+- Wait for the user's manual test and feedback. Sepolia deployment only after explicit OK.
 - How to test Phase 5 by hand:
   1. Use the Phase 4 setup (Anvil, deployed contract, backend, frontend) and add `VITE_SITE_URL=http://localhost:5173` to the frontend env. Restart the backend so migration `20261224000004_phase5.sql` applies.
   2. Log in as an approved cooperative, create a carton: the modal shows QR images, codes, product and carton id. Click "Imprimer la planche" to check the print preview (only the sheet prints). Reload or close the tab: the browser warns before leaving.

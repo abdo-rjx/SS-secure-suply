@@ -45,19 +45,19 @@ function Shell({
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-[#0B1F1A]/10 bg-[#F2E9D8]/90 backdrop-blur dark:border-[#F2E9D8]/10 dark:bg-[#0B1F1A]/90">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
+          <div className="flex shrink-0 items-center gap-3">
             <BrandMark />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="text-right text-xs">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <div className="hidden text-right text-xs sm:block">
               <p className="font-medium">
                 {me.is_admin ? me.user.email : me.actor?.business_name ?? me.user.name ?? me.user.email}
               </p>
               <p className="opacity-65">{roleText}</p>
             </div>
             <ThemeToggle dark={dark} onToggle={onToggleTheme} />
-            <Button variant="ghost" onClick={onLogout}>
+            <Button variant="ghost" className="whitespace-nowrap" onClick={onLogout}>
               Se déconnecter
             </Button>
           </div>

@@ -663,7 +663,8 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
       </section>
 
       <p className="text-xs opacity-60">
-        Rôle : {ROLE_LABEL[actor.role]} · Statut : {actor.status}
+        Rôle : {ROLE_LABEL[actor.role] ?? actor.role} · Statut :{" "}
+        {{ pending: "en attente", approved: "approuvé", rejected: "refusé", suspended: "suspendu" }[actor.status] ?? actor.status}
       </p>
     </div>
   );

@@ -254,6 +254,7 @@ pub fn test_config() -> Config {
         database_url: String::new(),
         google_client_id: TEST_CLIENT_ID.to_string(),
         google_jwks_url: "http://127.0.0.1:1/certs".to_string(),
+        app_env: "test".to_string(),
         admin_email: TEST_ADMIN_EMAIL.to_string(),
         site_url: "http://localhost:5173".to_string(),
         chain_id: CHAIN_ID,

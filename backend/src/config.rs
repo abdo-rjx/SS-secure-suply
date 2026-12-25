@@ -10,6 +10,7 @@ pub struct Config {
     pub database_url: String,
     pub google_client_id: String,
     pub google_jwks_url: String,
+    pub app_env: String,
     pub admin_email: String,
     pub site_url: String,
     pub chain_id: u64,
@@ -29,8 +30,17 @@ impl Config {
         let database_url = required("DATABASE_URL")?;
         let google_client_id = required("GOOGLE_CLIENT_ID")?;
         let admin_email = required("ADMIN_EMAIL")?.to_lowercase();
-        let google_jwks_url =
-            env::var("GOOGLE_JWKS_URL").unwrap_or_else(|_| DEFAULT_JWKS_URL.to_string());
+        let app_env = env::var("APP_ENV")
+            .ok()
+            .map(|v| v.trim().to_lowercase())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| "development".to_string());
+        let google_jwks_url = env::var("GOOGLE_JWKS_URL")
+            .ok()
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| DEFAULT_JWKS_URL.to_string());
+        validate_jwks_url(&app_env, &google_jwks_url)?;
         let site_url = env::var("SITE_URL").unwrap_or_else(|_| DEFAULT_SITE_URL.to_string());
         let chain_id = match env::var("CHAIN_ID") {
             Ok(v) if !v.trim().is_empty() => v
@@ -66,6 +76,7 @@ impl Config {
             database_url,
             google_client_id,
             google_jwks_url,
+            app_env,
             admin_email,
             site_url,
             chain_id,
@@ -80,6 +91,18 @@ impl Config {
             indexer_batch_size,
         })
     }
+}
+
+/// Production mode (APP_ENV=production) must use the real Google JWKS URL.
+/// Refusing a custom URL stops a local test JWKS from being accepted in production.
+pub fn validate_jwks_url(app_env: &str, jwks_url: &str) -> Result<(), String> {
+    if app_env.trim().eq_ignore_ascii_case("production") && jwks_url != DEFAULT_JWKS_URL {
+        return Err(
+            "GOOGLE_JWKS_URL must be the default Google JWKS URL in production mode (APP_ENV=production)"
+                .to_string(),
+        );
+    }
+    Ok(())
 }
 
 fn required(name: &str) -> Result<String, String> {
@@ -101,4 +124,28 @@ fn env_number(name: &str, default: i64, min: i64) -> Result<i64, String> {
         return Err(format!("{name} must be at least {min}"));
     }
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn production_refuses_custom_jwks_url() {
+        let err = validate_jwks_url("production", "http://127.0.0.1:18082/.well-known/jwks.json")
+            .expect_err("custom JWKS must be refused in production");
+        assert!(err.contains("GOOGLE_JWKS_URL"));
+        assert!(validate_jwks_url("Production", "https://evil.example/certs").is_err());
+    }
+
+    #[test]
+    fn production_accepts_default_jwks_url() {
+        assert!(validate_jwks_url("production", DEFAULT_JWKS_URL).is_ok());
+    }
+
+    #[test]
+    fn development_accepts_test_jwks_url() {
+        assert!(validate_jwks_url("development", "http://127.0.0.1:18082/.well-known/jwks.json").is_ok());
+        assert!(validate_jwks_url("test", "http://127.0.0.1:1/certs").is_ok());
+    }
 }
