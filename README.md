@@ -135,9 +135,10 @@ DATABASE_URL=postgres://postgres@127.0.0.1:55432/trace_ui bash scripts/e2e-ui.sh
   Screenshots (360 px and desktop, light and dark) are written to `docs/screenshots/`
   (gitignored).
 
-- Production mode: set `APP_ENV=production`. The backend then refuses any non-default
-  `GOOGLE_JWKS_URL` (only the real Google certs URL is accepted). `APP_ENV` defaults to
-  `development`.
+- Production mode is the default (fail closed): if `APP_ENV` is unset or empty, the
+  backend uses production mode and refuses any non-default `GOOGLE_JWKS_URL` (only the
+  real Google certs URL is accepted). For local development set `APP_ENV=development`
+  (already in `.env.example`).
 
 ## 6. Tests
 
@@ -148,7 +149,7 @@ cd ../backend && DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability c
 cd ../frontend && npm run build
 ```
 
-Expected: 193 Foundry tests pass, 45 backend tests pass (10 unit + 17 api + 9 phase3 +
+Expected: 193 Foundry tests pass, 46 backend tests pass (11 unit + 17 api + 9 phase3 +
 4 phase4 + 5 phase5), frontend build passes (Vite chunk-size warning only), and 9 Playwright
 tests pass with `scripts/e2e-ui.sh`.
 

@@ -30,16 +30,8 @@ impl Config {
         let database_url = required("DATABASE_URL")?;
         let google_client_id = required("GOOGLE_CLIENT_ID")?;
         let admin_email = required("ADMIN_EMAIL")?.to_lowercase();
-        let app_env = env::var("APP_ENV")
-            .ok()
-            .map(|v| v.trim().to_lowercase())
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| "development".to_string());
-        let google_jwks_url = env::var("GOOGLE_JWKS_URL")
-            .ok()
-            .map(|v| v.trim().to_string())
-            .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| DEFAULT_JWKS_URL.to_string());
+        let app_env = resolve_app_env(env::var("APP_ENV").ok().as_deref());
+        let google_jwks_url = resolve_jwks_url(env::var("GOOGLE_JWKS_URL").ok().as_deref());
         validate_jwks_url(&app_env, &google_jwks_url)?;
         let site_url = env::var("SITE_URL").unwrap_or_else(|_| DEFAULT_SITE_URL.to_string());
         let chain_id = match env::var("CHAIN_ID") {
@@ -93,7 +85,21 @@ impl Config {
     }
 }
 
-/// Production mode (APP_ENV=production) must use the real Google JWKS URL.
+/// Fail closed: an unset or empty APP_ENV is treated as production.
+fn resolve_app_env(raw: Option<&str>) -> String {
+    raw.map(|v| v.trim().to_lowercase())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| "production".to_string())
+}
+
+/// An unset or empty GOOGLE_JWKS_URL uses the real Google certs URL.
+fn resolve_jwks_url(raw: Option<&str>) -> String {
+    raw.map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_JWKS_URL.to_string())
+}
+
+/// Production mode must use the real Google JWKS URL.
 /// Refusing a custom URL stops a local test JWKS from being accepted in production.
 pub fn validate_jwks_url(app_env: &str, jwks_url: &str) -> Result<(), String> {
     if app_env.trim().eq_ignore_ascii_case("production") && jwks_url != DEFAULT_JWKS_URL {
@@ -147,5 +153,23 @@ mod tests {
     fn development_accepts_test_jwks_url() {
         assert!(validate_jwks_url("development", "http://127.0.0.1:18082/.well-known/jwks.json").is_ok());
         assert!(validate_jwks_url("test", "http://127.0.0.1:1/certs").is_ok());
+    }
+
+    #[test]
+    fn unset_or_empty_app_env_fails_closed_as_production() {
+        assert_eq!(resolve_app_env(None), "production");
+        assert_eq!(resolve_app_env(Some("")), "production");
+        assert_eq!(resolve_app_env(Some("   ")), "production");
+        assert_eq!(resolve_app_env(Some(" DEVELOPMENT ")), "development");
+
+        // With APP_ENV unset, a local test JWKS URL must be refused.
+        let env = resolve_app_env(None);
+        let url = "http://127.0.0.1:18082/.well-known/jwks.json";
+        assert!(validate_jwks_url(&env, url).is_err());
+        // Unset or empty GOOGLE_JWKS_URL uses the real Google URL and is accepted.
+        let default_url = resolve_jwks_url(None);
+        assert_eq!(default_url, DEFAULT_JWKS_URL);
+        assert_eq!(resolve_jwks_url(Some("")), DEFAULT_JWKS_URL);
+        assert!(validate_jwks_url(&env, &default_url).is_ok());
     }
 }
