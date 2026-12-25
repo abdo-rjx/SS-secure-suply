@@ -97,3 +97,12 @@ Format: choice — reason — exact version.
 - Customer login — Google login stays optional for verification and reporting. A signed-in user with no actor request now lands in `CustomerSpace` (saved products, link to verifier, "Inscrire mon activité" button) instead of the wallet-link page. The button opens the existing wallet-link then onboarding pages, so the actor flow is unchanged.
 - Cooperative visibility — `CooperativeDashboard` adds a "Signalements et alertes" section that calls the two cooperative endpoints on mount and on "Actualiser les signalements". Alert kinds shown: `sold_threshold`, `any_threshold`.
 - Test result — see `docs/PROGRESS.md`.
+
+## Phase 6
+- Design only, no business logic change, no new dependency. One animation library: the installed `motion` (imported from `motion/react`; `motion` 15.0.3). No `framer-motion` import exists.
+- Third-party components: only Transitions.dev "Modal open / close" CSS was copied (MIT core transitions, snippet read in full: no network, tracking, innerHTML, eval or storage; keeps reduced-motion guard). All other effects are own simple versions. Sources reviewed but not copied and why: `docs/CREDITS.md`.
+- Motion tokens: `--dur-quick: 150ms`, `--dur-calm: 200ms`, `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)` in `index.css`. Animations use transform and opacity only. Global `prefers-reduced-motion` rule stays; `Reveal`, counters, Lenis and the landing route also check `useReducedMotion`.
+- Landing: new `pages/Landing.tsx` (lazy in `App.tsx`) shown for visitors at `/`; the login page opens from the "Espace acteur" button (`showLogin` state, no router added). Counters read real data: contract `cartonCount`/`orderCount` through the public client and approved actors from `GET /api/actors`; missing data shows `—`. Total scans is not public, so no number is invented for it. One landing background effect: own CSS radial glow.
+- Verifier: `VerificationPage` lazy; `html5-qrcode` loaded with dynamic `import()` only when the camera starts, so the verifier chunk stays small. Seal stamp is the one strong moment.
+- Dashboards: own `BarChart` and `StatCard` (`components/Charts.tsx`) with real chain data only. No chart library added (evilcharts needs Recharts/ECharts; not installed).
+- Tag `after-design` marks the end of Phase 6.

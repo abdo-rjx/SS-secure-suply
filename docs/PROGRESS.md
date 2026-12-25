@@ -65,6 +65,17 @@ Phase 5 — Public verification page, QR generation and scanning, customer featu
 ## Phase 6 baseline (before design)
 - Baseline test counts before Phase 6: `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (7 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes. Git tag `before-design`.
 
+## Phase 6 (design only) — DONE
+- No contract, API, database, business logic or security change. Same palette, fonts and SPEC section 7 rules. No new dependency added.
+- Design system: motion tokens (`--dur-quick` 150 ms, `--dur-calm` 200 ms) in `frontend/src/index.css`; `Modal` uses the MIT Transitions.dev modal open/close CSS plus Escape key and backdrop close; `Button` press scale (transform only); new own `Skeleton`, `Toast`, `Tabs` in `ui.tsx`; `Reveal` (motion, reduced-motion safe) and own `BarChart` / `StatCard` in `components/`.
+- Landing page (`pages/Landing.tsx`, lazy-loaded): hero with animated carton, own soft background glow (one effect), scroll journey with SVG route that draws itself (motion `useScroll` + `pathLength`, static full path under reduced motion), 4 stop cards that reveal on scroll, counters from real data only (contract `cartonCount`/`orderCount` via viem, approved actors via `/api/actors`; shows `—` when unavailable; verification count is not public so it shows a note, not a fake number), Lenis smooth scroll only when reduced motion is off. App shows Landing for visitors at `/`; "Espace acteur" opens the Google login page, which has a "Retour à l'accueil" link. `/verifier` is still routed first.
+- Verification page: `VerificationPage` is lazy-loaded and `html5-qrcode` is imported only when the user opens the camera (verifier chunk 14.9 kB gzip 5.8 kB; camera chunk separate). Seal stamp animation kept as the one strong moment (42 ms result readable immediately, label text in seal). History timeline items reveal on scroll with motion (reduced motion off).
+- Login/onboarding: two-step stepper (`StepProgress`), rise-in on pages, customer space unchanged logic.
+- Dashboards: calm 150-200 ms transitions; real-data stock cards and bar charts (cartons by state, orders by state) on cooperative, seller, transporter and admin dashboards; admin status filter uses the own `Tabs` component. No decoration hides data.
+- Credits: `docs/CREDITS.md` lists each component with source URL, license and file, plus the sources checked but not copied (hover.dev, bencho.dev, evilcharts.com, originkit.dev, other transitions.dev items) and their reasons.
+- Checks: `npm run build` passes after each page commit (Vite chunk-size warning only, from wagmi/viem); `forge test` 193 passed, 0 failed; `cargo test` 42 passed, 0 failed (same as baseline). Tag `after-design`.
+- Not browser-verified: landing visuals, scroll route drawing, counter animation, Lenis scroll, modal/toast/tab animation, seal look, charts layout on mobile, dark/light contrast, camera capture. The dev server was started and served `/` and `/verifier` with HTTP 200.
+
 ## Next task
 - Wait for user "OK". Then Phase 6: landing page, animations, design polish.
 - How to test Phase 5 by hand:
