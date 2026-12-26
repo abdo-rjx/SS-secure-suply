@@ -92,7 +92,7 @@ de propriétaire, étapes logistiques, historique complet, vérification publiqu
 
 ## Captures d'écran
 
-Les 24 captures principales sont dans `docs/images/`, en thème clair et sombre, en 1440 px
+Captures régénérées après la refonte visuelle (Direction A « Le carnet »). Les 24 captures principales sont dans `docs/images/`, en thème clair et sombre, en 1440 px
 et 360 px de large : accueil, connexion, espace client, liaison de portefeuille,
 inscription, statut en attente, administration, tableau de bord coopérative, fenêtre des
 codes QR d'un carton, commande en cours, transporteur, vendeur (avant et après ouverture
