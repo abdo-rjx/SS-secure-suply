@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B — Le bordereau (maquette)</title>
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="roughB" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="page">
+  <div class="topline">
+    <span>Bordereau public · n° 01</span>
+    <span>Exemple — données fictives</span>
+    <span>Taroudant → Casablanca</span>
+  </div>
+
+  <header class="bar">
+    <a class="bar-brand" href="#">
+      <span class="brand-sq" aria-hidden="true">T</span>
+      <b>Traçabilité</b>
+      <span class="sub">Le bordereau du carton</span>
+    </a>
+    <nav class="bar-nav" aria-label="Navigation">
+      <a href="b-verify.html" class="active">Vérifier</a>
+      <a href="#carton">Le carton 118</a>
+      <a href="#">Espace acteur</a>
+    </nav>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="kicker-row">
+        <span class="exemple-tag">Exemple</span>
+        <span class="kicker">Un carton · dix bouteilles · six jours</span>
+      </div>
+      <h1>
+        Un carton.<br>
+        Dix <span class="outline">bouteilles.</span><br>
+        Un seul <span class="blue">chemin.</span>
+      </h1>
+      <p class="lede">
+        Le 12 mars, la coopérative Amal, à Taroudant, met dix bouteilles d'huile d'argan dans le carton 118.
+        Le 18 mars, la bouteille n° 04 est vendue à Casablanca. <b>Scannez son code : vous voyez tout le trajet.</b>
+        <small>Exemple fictif : la coopérative, les noms et les dates sont inventés. La photo est réelle (Catalin Dordea, CC BY-SA 4.0).</small>
+      </p>
+      <div class="cta-row">
+        <a class="btn-block" href="b-verify.html">Vérifier un code <span class="arrow">→</span></a>
+        <a class="link-u" href="#carton">Voir le bordereau du carton 118</a>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <div class="duo">
+        <img src="assets/coop-woman-color.jpg" alt="Une femme d'une coopérative d'argan concasse des amandes dans un panier">
+        <span class="duo-cap">Photo réelle · Coopérative d'argan · Catalin Dordea · CC BY-SA 4.0</span>
+      </div>
+
+      <aside class="tag-art" aria-label="Étiquette d'exemple du carton 118">
+        <svg class="tag-string" viewBox="0 0 90 70" aria-hidden="true">
+          <path d="M46 66 C 40 46, 66 34, 52 8 C 48 2, 40 2, 34 4" fill="none" stroke="#101010" stroke-width="2" stroke-linecap="round" filter="url(#roughB)"/>
+        </svg>
+        <span class="tag-hole" aria-hidden="true"></span>
+        <div class="tag-head"><span>Coop. Amal</span><span>Exemple</span></div>
+        <div class="tag-no"><small>Carton n°</small>118</div>
+        <div class="tag-rows">
+          <div><span>Unités</span><span>10</span></div>
+          <div><span>Produit</span><span>Huile d'argan</span></div>
+          <div><span>Départ</span><span>12·03·26</span></div>
+          <div><span>Boutique</span><span>Atlas, Casa</span></div>
+        </div>
+        <div class="tag-qr">
+          <img src="assets/qr-b.png" alt="QR code d'exemple">
+          <div class="code"><b>Unité 04</b>7K3M9Q2XA4TP<br>6VYH8C1N5B0ZDR</div>
+        </div>
+        <div class="tag-perf">
+          <span class="barcode" aria-hidden="true"></span>
+          <span>N° 118 · EX.</span>
+        </div>
+      </aside>
+
+      <!-- own hand-drawn carton + arrow sketch -->
+      <div class="hero-sketch" aria-hidden="true">
+        <svg viewBox="0 0 210 150" filter="url(#roughB)">
+          <path d="M28 62 L 104 34 L 178 60 L 104 90 Z" fill="none" stroke="#101010" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M28 62 L 28 122 L 104 148 L 104 90" fill="none" stroke="#101010" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M178 60 L 178 118 L 104 148" fill="none" stroke="#101010" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M64 49 L 140 76 L 140 100 L 64 74 Z" fill="#1b3fd0" opacity="0.85"/>
+          <path d="M64 49 L 28 62 M140 76 L 178 60" stroke="#1b3fd0" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M116 100 l 6 6 l 12 -14 M74 112 l 4 4 l 9 -10 M146 104 l 4 4 l 8 -9" fill="none" stroke="#faf8f3" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)"/>
+          <path d="M186 96 C 198 104, 200 118, 190 128 M190 128 l -9 -2 M190 128 l 3 -8" fill="none" stroke="#1b3fd0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- route sketch -->
+  <div class="route-sketch">
+    <svg width="520" height="44" viewBox="0 0 520 44" aria-hidden="true" filter="url(#roughB)">
+      <path d="M6 26 C 70 8, 120 38, 190 24 C 260 10, 330 36, 400 24 C 450 16, 490 26, 512 22" fill="none" stroke="#101010" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 0"/>
+      <circle cx="6" cy="26" r="6" fill="#1b3fd0"/>
+      <circle cx="190" cy="24" r="5" fill="#e8e4db" stroke="#101010" stroke-width="2.4"/>
+      <circle cx="400" cy="24" r="5" fill="#e8e4db" stroke="#101010" stroke-width="2.4"/>
+      <circle cx="512" cy="22" r="6" fill="#101010"/>
+    </svg>
+    <span class="mono" style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)">Le trajet, dessiné à la main. Le vrai est dans le registre.</span>
+  </div>
+
+  <!-- route band -->
+  <section class="route-band" aria-label="Les quatre étapes du trajet">
+    <div class="route-band-inner">
+      <div class="stop">
+        <div class="n">01</div>
+        <h3>Coopérative</h3>
+        <p><b>Amal · Taroudant</b><br>12·03·26 — 07 h 40<br>Carton créé, 10 unités scellées</p>
+        <span class="arrow-r" aria-hidden="true">→</span>
+      </div>
+      <div class="stop">
+        <div class="n">02</div>
+        <h3>Transport</h3>
+        <p><b>Youssef · Oulad Teïma</b><br>12·03·26 — 08 h 12<br>Enlèvement confirmé, camion en route</p>
+        <span class="arrow-r" aria-hidden="true">→</span>
+      </div>
+      <div class="stop">
+        <div class="n">03</div>
+        <h3>Boutique</h3>
+        <p><b>Atlas · Casablanca</b><br>18·03·26 — 09 h 30<br>Carton reçu, ouvert, unité 04 vendue</p>
+        <span class="arrow-r" aria-hidden="true">→</span>
+      </div>
+      <div class="stop">
+        <div class="n">04</div>
+        <h3>Vous</h3>
+        <p><b>Scan du QR</b><br>Maintenant<br>Le registre répond : déjà vendu</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- manifest -->
+  <section class="manifest" id="carton">
+    <div class="sticker">
+      <div class="sticker-perf"></div>
+      <div class="sticker-in">
+        <div class="sticker-head"><span>Coopérative Amal · Taroudant</span><b>Exemple</b></div>
+        <h3>Huile d'argan alimentaire</h3>
+        <p class="sub">Pressée à froid · 100 ml · Souss</p>
+        <div class="sticker-grid">
+          <dl class="sticker-fields">
+            <div><dt>Carton</dt><dd>118</dd></div>
+            <div><dt>Unité</dt><dd>04 / 10</dd></div>
+            <div><dt>Pressée</dt><dd>11·03·2026</dd></div>
+            <div><dt>Producteur</dt><dd>Coop. Amal</dd></div>
+            <div><dt>Vendeur</dt><dd>Boutique Atlas</dd></div>
+          </dl>
+          <div class="sticker-qr">
+            <img src="assets/qr-b.png" alt="QR code d'exemple">
+            <div class="code">7K3M9Q2XA4TP<br>6VYH8C1N5B0ZDR</div>
+          </div>
+        </div>
+        <div class="sticker-foot">
+          <span class="barcode" aria-hidden="true"></span>
+          <span class="stamp-ink">Contrôlé</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="manifest-text">
+      <p class="eyebrow">La fiche du carton 118</p>
+      <h2>Ce que le registre garde</h2>
+      <p>Chaque ligne est signée par la personne qui fait l'étape, avec son propre portefeuille. La chaîne ne supprime rien : on ajoute, on ne réécrit pas.</p>
+      <div class="rows">
+        <div class="row">
+          <span class="lbl">Qui</span>
+          <span class="val"><b>Coopérative Amal</b>COOP-001 (exemple) · Taroudant</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Quoi</span>
+          <span class="val"><b>Carton 118</b>10 bouteilles de 100 ml · unité 04</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Où</span>
+          <span class="val"><b>Taroudant → Casablanca</b>étape ajoutée : Oulad Teïma, 14 h 05</span>
+        </div>
+        <div class="row">
+          <span class="lbl">Statut</span>
+          <span class="val"><b>Vendu</b>18 mars 2026 à 14 h 40 · Boutique Atlas</span>
+        </div>
+      </div>
+      <div class="honest">
+        <h4>Ce que ça ne prouve pas</h4>
+        <p>Le registre prouve d'où vient le carton, qui l'a transporté et qui l'a reçu. Il ne goûte pas l'huile et ne voit pas si le bouchon a été recollé.</p>
+        <p>Un code peut être recopié. Si une bouteille « déjà vendue » est encore sur une étagère, comparez le bouchon, l'étiquette et le code, puis signalez-la.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Traçabilité — le bordereau du carton</b>
+    <span class="meta">Maquette — direction B. Exemple fictif : Coopérative Amal, Taroudant, carton 118.<br>Photo : « Argan Oil Cooperative 02 », Catalin Dordea, CC BY-SA 4.0, Wikimedia Commons.</span>
+  </footer>
+</div>
+</body>
+</html>

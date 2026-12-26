@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A — Le carnet (maquette)</title>
+<link rel="stylesheet" href="a.css">
+</head>
+<body>
+<div class="page">
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="mast-top">
+      <span>Carnet n° 01 — exemple</span>
+      <span>Taroudant · Casablanca</span>
+      <span>Décembre 2026</span>
+    </div>
+    <div class="mast-main">
+      <a class="brand" href="#">
+        <!-- own hand-drawn argan nut mark -->
+        <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true" filter="url(#roughA)">
+          <path d="M21 5 C 11 9, 6 18, 8 27 C 10 36, 18 39, 23 37 C 31 34, 36 24, 33 15 C 31 9, 26 5, 21 5 Z" fill="none" stroke="#1f1c18" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M22 11 C 16 16, 14 24, 17 31" fill="none" stroke="#b03a1e" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M27 15 C 25 19, 25 23, 26 26" fill="none" stroke="#1f1c18" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span>
+          <span class="brand-name">Traçabilité</span>
+          <span class="brand-sub">Le carnet des coopératives</span>
+        </span>
+      </a>
+      <div class="mast-center">Chaque carton laisse une trace</div>
+      <nav class="mast-nav" aria-label="Navigation">
+        <a href="#" class="active"><span class="num">01</span>Vérifier</a>
+        <a href="#parcours"><span class="num">02</span>Le parcours</a>
+        <a href="#"><span class="num">03</span>Espace acteur</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="kicker-row">
+        <span class="stamp-small">Exemple</span>
+        <span class="kicker">Une bouteille, du début à la fin</span>
+      </div>
+      <h1>Une bouteille d'huile <em>d'argan</em>, de Taroudant à Casablanca.</h1>
+      <p class="lede">
+        Amina presse les amandes à la coopérative Amal. Le carton part le 12 mars. Six jours plus tard,
+        la bouteille n° 04 est vendue dans une boutique. Le registre garde chaque étape.
+        <small>Ceci est un exemple. Les noms, les lieux et les dates sont fictifs. La photo est réelle.</small>
+      </p>
+      <div class="cta-row">
+        <a class="btn-ink" href="a-verify.html">
+          Vérifier un code
+          <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6 H 16 M 11 1 L 16 6 L 11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="link-under" href="#parcours">Lire le trajet de la bouteille</a>
+      </div>
+    </div>
+
+    <div class="hero-art">
+      <div class="photo-frame">
+        <span class="tape" aria-hidden="true"></span>
+        <img src="assets/coop-women-bw.jpg" alt="Deux femmes d'une coopérative d'argan concassent des amandes">
+        <div class="photo-cap">
+          <div class="hand">Coopérative exemple</div>
+          <div class="photo-credit">Photo : Catalin Dordea, CC BY-SA 4.0, Wikimedia Commons</div>
+        </div>
+      </div>
+      <div class="hero-stamp">
+        <span class="stamp-round"><b>Exemple</b><span>Données fictives</span></span>
+      </div>
+      <!-- own hand-drawn bottle illustration -->
+      <div class="bottle-art" aria-hidden="true">
+        <svg viewBox="0 0 170 300" class="bottle-svg" filter="url(#roughA)">
+          <defs>
+            <filter id="roughA" x="-10%" y="-10%" width="120%" height="120%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+              <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/>
+            </filter>
+            <pattern id="hatchOil" width="7" height="7" patternTransform="rotate(38)" patternUnits="userSpaceOnUse">
+              <line x1="0" y1="0" x2="0" y2="7" stroke="#b03a1e" stroke-width="1.3" opacity="0.55"/>
+            </pattern>
+          </defs>
+          <!-- cap / dropper -->
+          <path d="M63 28 C 63 20, 69 16, 85 16 C 101 16, 107 20, 107 28 L 107 46 L 63 46 Z" fill="#1f1c18" opacity="0.9"/>
+          <path d="M68 46 L 102 46 L 98 72 L 72 72 Z" fill="#f4eee1" stroke="#1f1c18" stroke-width="3"/>
+          <!-- bottle body -->
+          <path d="M52 82 C 52 74, 62 70, 72 70 L 98 70 C 108 70, 118 74, 118 82 L 122 250 C 122 264, 112 272, 98 272 L 72 272 C 58 272, 48 264, 48 250 Z" fill="#f8f3e6" stroke="#1f1c18" stroke-width="3.4" stroke-linejoin="round"/>
+          <path d="M54 150 L 116 150 L 120 250 C 120 262, 110 269, 98 269 L 72 269 C 60 269, 50 262, 50 250 Z" fill="url(#hatchOil)"/>
+          <path d="M54 150 L 116 150 L 120 250 C 120 262, 110 269, 98 269 L 72 269 C 60 269, 50 262, 50 250 Z" fill="#b03a1e" opacity="0.16"/>
+          <!-- label -->
+          <path d="M55 112 L 115 111 L 116 165 L 54 166 Z" fill="#f4eee1" stroke="#1f1c18" stroke-width="2.4"/>
+          <path d="M62 122 L 108 121" stroke="#1f1c18" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M62 131 L 96 130" stroke="#b03a1e" stroke-width="2" stroke-linecap="round"/>
+          <path d="M62 141 L 108 140 M62 148 L 100 147 M62 155 L 90 154" stroke="#1f1c18" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>
+          <rect x="96" y="138" width="15" height="15" fill="none" stroke="#1f1c18" stroke-width="1.6"/>
+          <path d="M99 141 h4 v4 h-4 z M104 146 h4 v4 h-4 z M99 146 h2 v2 h-2 z" fill="#1f1c18"/>
+          <!-- highlight & shadow -->
+          <path d="M58 90 L 56 140" stroke="#f4eee1" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+          <path d="M36 280 C 56 288, 116 288, 136 279" stroke="#1f1c18" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="1 5" opacity="0.5"/>
+          <!-- small argan branch -->
+          <path d="M136 86 C 146 78, 156 74, 166 76 M142 86 C 148 92, 156 96, 164 96" fill="none" stroke="#1f1c18" stroke-width="2" stroke-linecap="round"/>
+          <path d="M150 74 C 152 69, 157 68, 160 71 C 157 75, 152 76, 150 74 Z M153 95 C 156 91, 162 91, 164 94 C 161 98, 155 98, 153 95 Z" fill="#24553f"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- Journey -->
+  <section class="section" id="parcours">
+    <div class="section-grid">
+      <div class="sec-title">
+        <p class="eyebrow">Le trajet de cette bouteille</p>
+        <h2>Quatre étapes, quatre signatures</h2>
+        <p>Chaque étape est signée dans le portefeuille de la personne qui la fait. Personne ne peut l'effacer.</p>
+        <svg width="150" height="70" viewBox="0 0 150 70" aria-hidden="true" style="margin-top:18px" filter="url(#roughA)">
+          <path d="M8 12 C 40 2, 70 26, 66 42 C 62 58, 30 60, 24 46 C 20 34, 46 26, 78 34 C 104 40, 126 46, 142 44" fill="none" stroke="#b03a1e" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M132 36 L 143 44 L 132 50" fill="none" stroke="#b03a1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="hand accent" style="margin-top:10px">Suivez la ligne.</p>
+      </div>
+
+      <div class="ledger">
+        <div class="ledger-item">
+          <div class="no">01</div>
+          <div class="place"><b>Taroudant</b>12 mars, 7 h 40</div>
+          <p><b>Amina met dix bouteilles dans le carton n° 118.</b> Chaque bouteille a un code secret, imprimé une seule fois sur son étiquette. Seule l'empreinte du code part sur la chaîne. <span class="mono">Code 7K3M·9Q2X·A4TP</span></p>
+        </div>
+        <div class="ledger-item">
+          <div class="no">02</div>
+          <div class="place"><b>Départ</b>12 mars, 8 h 12</div>
+          <p><b>Youssef, le transporteur, confirme l'enlèvement.</b> Il ajoute une étape à Oulad Teïma : « camion en route, 14 h 05 ».<span class="hand"> signé dans son MetaMask</span></p>
+        </div>
+        <div class="ledger-item">
+          <div class="no">03</div>
+          <div class="place"><b>Casablanca</b>18 mars, 9 h 30</div>
+          <p><b>La boutique Atlas reçoit le carton et l'ouvre.</b> Elle vend la bouteille n° 04 à 14 h 40. La bouteille reste traçable même après la vente.</p>
+        </div>
+        <div class="ledger-item">
+          <div class="no">04</div>
+          <div class="place"><b>Vous</b>Maintenant</div>
+          <p><b>Vous scannez le QR code sous la bouteille.</b> Le registre répond en moins d'une seconde : étape par étape, avec les dates et les adresses des portefeuilles.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Label + honest note -->
+  <section class="label-row">
+    <div class="product-label">
+      <div class="product-label-inner">
+        <div class="pl-top">
+          <span class="brandline">Coopérative Amal · Taroudant</span>
+          <span class="lot">Exemple · Lot 03/26</span>
+        </div>
+        <h3 class="pl-name">Huile d'argan alimentaire</h3>
+        <p class="pl-sub">Pressée à froid, non torréfiée · 100 ml</p>
+        <div class="pl-grid">
+          <dl class="pl-fields">
+            <div><dt>Carton</dt><dd>118</dd></div>
+            <div><dt>Unité</dt><dd>04 sur 10</dd></div>
+            <div><dt>Pressée le</dt><dd>11 · 03 · 2026</dd></div>
+            <div><dt>Origine</dt><dd>Souss, Maroc</dd></div>
+            <div><dt>Producteur</dt><dd>Coopérative Amal</dd></div>
+          </dl>
+          <div class="pl-qr">
+            <img src="assets/qr-a.png" alt="QR code d'exemple">
+            <div class="code">7K3M9Q2XA4TP<br>6VYH8C1N5B0ZDR</div>
+          </div>
+        </div>
+        <div class="pl-bottom">
+          <span class="stamp-round"><b>Contrôlé</b><span>Coop. Amal</span></span>
+          <p class="small">Scannez le QR ou tapez le code sur la page de vérification. Pas de compte.</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="note-side">
+      <div class="rule"></div>
+      <p class="eyebrow">À savoir</p>
+      <h3>Ce que le registre sait. Et ce qu'il ne sait pas.</h3>
+      <p>Le registre prouve que ce carton est sorti de la coopérative Amal, qu'il a voyagé et qu'une boutique l'a reçu. Il montre qui le détient aujourd'hui.</p>
+      <p>Il ne goûte pas l'huile. Il ne prouve pas que la bouteille ouverte est bien celle d'origine. Un code peut être recopié. Regardez le bouchon, l'étiquette, l'odeur.</p>
+      <span class="hand">C'est déjà beaucoup. Ce n'est pas magique.</span>
+    </aside>
+  </section>
+
+  <footer>
+    <span class="foot-brand">Traçabilité — le carnet des coopératives</span>
+    <span class="foot-meta">Maquette — direction A. Exemple fictif : Coopérative Amal, Taroudant, carton 118.<br>Photo : « Argan Oil Cooperative 01 », Catalin Dordea, CC BY-SA 4.0, Wikimedia Commons.</span>
+  </footer>
+</div>
+</body>
+</html>

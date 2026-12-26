@@ -113,6 +113,13 @@ Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting fo
 - All tests after the changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes (Vite chunk-size warning only); `scripts/e2e-anvil.sh` E2E PASSED (18 chain events = 18 rows); `scripts/e2e-ui.sh` 9 Playwright tests passed.
 - Not done: real Google sign-in and real MetaMask extension are still to test by hand (guide written for this); no deployment.
 
+## Visual redesign — step 1 and step 2 DONE (waiting for the user's choice)
+- No app logic, API, contract or security change. No deployment.
+- `docs/DESIGN_DIRECTIONS.md`: list of 12 generic/AI-made points seen in the current screenshots and styles, studied references with links, verified photo licenses, and two proposed directions with their palette, fonts, layout, story, hand-drawn SVGs and verification treatment.
+- `docs/mockups/`: two directions, each with a landing and a verification mockup as 1440 px screenshots (`a-landing.png`, `a-verify.png`, `b-landing.png`, `b-verify.png`) plus source HTML/CSS. Direction A "Le carnet" (cream paper, ink, saffron-red accent, Newsreader + Work Sans + IBM Plex Mono + Caveat, photo taped like a print, round ink stamp). Direction B "Le bordereau" (warm grey paper, ink, company-blue accent, Archivo + Space Mono, duotone photo, hanging parcel tag, big type stamp and manifest table). Both tell the story of one bottle of argan oil, clearly marked "Exemple" (fictional data).
+- Real photos (Wikimedia Commons, license checked via API) copied to `docs/mockups/assets/` and credited in `docs/CREDITS.md`. Own SVG illustrations (argan nut mark, bottle, carton, arrow, route line). Fonts only in mockups (Google Fonts, OFL).
+- Next: wait for the user's choice (A, B or a mix), then apply it to all pages, check 360 px, contrast and reduced motion, run all tests and `scripts/e2e-ui.sh`, show before/after screenshots and commit.
+
 ## Results file (automated proof) — DONE
 - `GOOGLE_CLIENT_ID` was empty in `.env`, so no manual run and no login bypass. All automated tests were rerun and passed: `forge test` 193, `cargo test` 46, `npm run build`, `scripts/e2e-anvil.sh` E2E PASSED (18 = 18), `scripts/e2e-ui.sh` 9 Playwright tests passed (1.1 min, 72 screenshots regenerated).
 - `docs/RESULTS.md` (French): test results, the 5 required features with proof each, 24 main screenshots copied to `docs/images/` (committed, unlike gitignored `docs/screenshots/`). Clearly states real Google login, real MetaMask and real camera were not tested by hand.

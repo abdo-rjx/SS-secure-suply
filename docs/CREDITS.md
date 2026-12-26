@@ -36,3 +36,37 @@ no `dangerouslySetInnerHTML`, no `eval`, no browser storage. It keeps its own
 | https://originkit.dev | No license page found (`/license` returns 404). | License could not be confirmed, so no code was used. The landing background effect is our own. You can paste one originkit background/text effect yourself if its terms allow it. |
 
 No API key, Pro plan or paid service was requested or used. No new dependency was added.
+
+## Real photos (redesign mockups, step 2)
+
+Real photographs only. No AI-generated people. Licenses were checked on the source file pages
+(Wikimedia Commons API `extmetadata`: `LicenseShortName`, `Artist`).
+
+| File | Subject | Author | License | Source |
+|---|---|---|---|---|
+| `docs/mockups/assets/coop-women-bw.jpg` | Two women of an argan cooperative cracking argan nuts (black and white) | Catalin Dordea | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Argan_Oil_Cooperative_01.jpg |
+| `docs/mockups/assets/coop-woman-color.jpg` | A woman of an argan cooperative with a basket of argan nuts (colour) | Catalin Dordea | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Argan_Oil_Cooperative_02.jpg |
+| `docs/mockups/assets/saffron-jar.jpg` | Saffron threads in a glass jar (reserve, not used in the two mockups) | ulleo | CC0 (https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Saffron_threads_in_a_glass_jar_(Viora_Saffron_packaging).jpg |
+
+Changes: the files were copied from the Wikimedia thumbnail (1280 px wide), and the mockups crop them with CSS
+(`object-fit: cover`) and apply a black-and-white or blue duotone treatment. The adapted images stay under
+CC BY-SA 4.0. Credits are shown on the mockup pages and must stay visible on the site.
+
+Photos checked and not used (visible commercial brand on the label):
+- Unsplash, "Argan oil product display with bottle, oil drop, and nuts", Ela De Pure, Unsplash License (https://unsplash.com/license), https://unsplash.com/photos/fBD9esMHVpo
+- Pexels, "Boxes of Argan Oil", Kader D. Kahraman, Pexels License (https://www.pexels.com/license/), https://www.pexels.com/photo/boxes-of-argan-oil-17312557
+
+## Own illustrations (redesign mockups, step 2)
+
+The argan nut mark, the hand-drawn argan oil bottle, the carton and arrow sketch and the route line in
+`docs/mockups/*.html` are drawn for this project as SVG with a turbulence/displacement wobble filter.
+No third-party illustration or icon was copied. The QR codes in `docs/mockups/assets/qr-a.png` and
+`qr-b.png` were generated locally with the already installed `qrcode` package for the fictional example code.
+
+## Fonts in the mockups (not yet added to the app)
+
+Loaded from Google Fonts, all SIL Open Font License 1.1:
+Newsreader, Work Sans, IBM Plex Mono, Caveat (direction A) and Archivo, Space Mono (direction B).
+The app currently keeps Fraunces and Inter (SIL OFL 1.1) as decided in `docs/DECISIONS.md`.
+
+No API key, Pro plan or paid service was requested or used. No new dependency was added for the mockups.

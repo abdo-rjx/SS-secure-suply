@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A — Vérification (maquette)</title>
+<link rel="stylesheet" href="a.css">
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div class="mast-top">
+      <span>Carnet n° 01 — exemple</span>
+      <span>Vérification publique</span>
+      <span>Décembre 2026</span>
+    </div>
+    <div class="mast-main">
+      <a class="brand" href="a-landing.html">
+        <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true" filter="url(#roughA)">
+          <path d="M21 5 C 11 9, 6 18, 8 27 C 10 36, 18 39, 23 37 C 31 34, 36 24, 33 15 C 31 9, 26 5, 21 5 Z" fill="none" stroke="#1f1c18" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M22 11 C 16 16, 14 24, 17 31" fill="none" stroke="#b03a1e" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M27 15 C 25 19, 25 23, 26 26" fill="none" stroke="#1f1c18" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span>
+          <span class="brand-name">Traçabilité</span>
+          <span class="brand-sub">Le carnet des coopératives</span>
+        </span>
+      </a>
+      <div class="mast-center">Chaque carton laisse une trace</div>
+      <nav class="mast-nav" aria-label="Navigation">
+        <a href="#" class="active"><span class="num">01</span>Vérifier</a>
+        <a href="a-landing.html#parcours"><span class="num">02</span>Le parcours</a>
+        <a href="#"><span class="num">03</span>Espace acteur</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="verify-head">
+    <div>
+      <p class="eyebrow">Sans compte, sans inscription</p>
+      <h1>Vérifier une bouteille.</h1>
+      <p>Tapez le code écrit sous l'étiquette, ou scannez son QR code. Le registre public répond tout de suite.</p>
+    </div>
+    <div class="code-box">
+      <label for="code">Code de l'unité</label>
+      <div class="code-field">
+        <input id="code" type="text" value="7K3M9Q2XA4TP6VYH8C1N5B0ZDR" readonly>
+        <button type="button">Vérifier</button>
+      </div>
+      <p class="hint">26 caractères. Les espaces et les tirets ne comptent pas.</p>
+      <button type="button" class="cam">Ouvrir la caméra</button>
+    </div>
+  </section>
+
+  <section class="result-section">
+    <div class="stamp-big-wrap">
+      <!-- own stamp: CSS ring with rough mask, text -->
+      <div class="stamp-big" role="img" aria-label="Résultat : déjà vendu">
+        <span class="top">Registre · Traçabilité</span>
+        <p class="verdict">Déjà<br>vendu<small>Attention</small></p>
+        <span class="rule"></span>
+        <span class="bottom">Unité 04 · Carton 118<br>Vendue le 18 · 03 · 2026</span>
+      </div>
+    </div>
+
+    <div class="result-copy">
+      <p class="eyebrow">Ce que le registre répond</p>
+      <h2>Cette bouteille a déjà été vendue.</h2>
+      <p class="answer">
+        Le code existe. Le carton 118 est bien sorti de la coopérative Amal à Taroudant.
+        La boutique Atlas à Casablanca a reçu le carton le 18 mars et vendu la bouteille n° 04 à 14 h 40.
+      </p>
+      <p class="warn">
+        Un code peut être recopié. Si vous avez cette bouteille en main et qu'elle n'est pas encore
+        ouverte, regardez le bouchon et l'étiquette. En cas de doute, signalez-la plus bas.
+      </p>
+      <dl class="facts">
+        <div class="fact">
+          <dt>Coopérative d'origine</dt>
+          <dd>Coopérative Amal<small>COOP-001 (exemple) · Taroudant</small></dd>
+        </div>
+        <div class="fact">
+          <dt>Détenteur actuel</dt>
+          <dd>Boutique Atlas<small>SEL-001 (exemple) · Casablanca</small></dd>
+        </div>
+      </dl>
+      <p class="hashline">Empreinte du code : 0x9f3c41e7a8d2b5c60e1f7a94d3b8c2e5f0167a4b9c8d2e3f4a5b6c7d8e9f0012</p>
+    </div>
+  </section>
+
+  <section class="history">
+    <div class="sec-title">
+      <p class="eyebrow">Historique complet</p>
+      <h2>Ce que le registre a vu</h2>
+      <p>Chaque ligne est une transaction signée. Rien n'est supprimé.</p>
+    </div>
+    <div class="timeline">
+      <div class="tl-item">
+        <span class="tl-date">18 · 03 · 2026<br>14 h 40</span>
+        <div class="tl-body"><b>Bouteille vendue</b><span>Boutique Atlas, Casablanca</span></div>
+        <span class="tl-hash">0x7a41…c9e2</span>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">18 · 03 · 2026<br>09 h 30</span>
+        <div class="tl-body"><b>Carton reçu et ouvert</b><span>Boutique Atlas, Casablanca</span></div>
+        <span class="tl-hash">0x2f08…b17d</span>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">14 · 03 · 2026<br>16 h 10</span>
+        <div class="tl-body"><b>Livré, en attente de réception</b><span>Transport Youssef, Casablanca</span></div>
+        <span class="tl-hash">0x9c3e…44a1</span>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">12 · 03 · 2026<br>14 h 05</span>
+        <div class="tl-body"><b>Étape : camion en route</b><span>Oulad Teïma</span></div>
+        <span class="tl-hash">0x51bd…0e6f</span>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">12 · 03 · 2026<br>08 h 12</span>
+        <div class="tl-body"><b>Enlèvement confirmé</b><span>Transport Youssef, Taroudant</span></div>
+        <span class="tl-hash">0x0d72…9b3c</span>
+      </div>
+      <div class="tl-item">
+        <span class="tl-date">12 · 03 · 2026<br>07 h 40</span>
+        <div class="tl-body"><b>Carton créé, dix unités scellées</b><span>Coopérative Amal, Taroudant</span></div>
+        <span class="tl-hash">0xe3a9…71f4</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="example-strip">
+    <span class="stamp-small">Exemple</span>
+    <p><b>Maquette.</b> Ce code, ce carton et ces dates sont fictifs. Le registre réel affiche le même type de réponse avec les vraies données de la chaîne.</p>
+  </div>
+
+  <footer style="margin-top:36px">
+    <span class="foot-brand">Traçabilité — le carnet des coopératives</span>
+    <span class="foot-meta">Maquette — direction A. Signaler une bouteille suspecte reste possible sans compte sur la vraie page.</span>
+  </footer>
+</div>
+
+<!-- shared rough filter for the brand mark -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="roughA" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/>
+    </filter>
+  </defs>
+</svg>
+</body>
+</html>

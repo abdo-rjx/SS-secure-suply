@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B — Vérification (maquette)</title>
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="roughB" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="page">
+  <div class="topline">
+    <span>Bordereau public · n° 01</span>
+    <span>Vérification sans compte</span>
+    <span>Exemple — données fictives</span>
+  </div>
+
+  <header class="bar">
+    <a class="bar-brand" href="b-landing.html">
+      <span class="brand-sq" aria-hidden="true">T</span>
+      <b>Traçabilité</b>
+      <span class="sub">Le bordereau du carton</span>
+    </a>
+    <nav class="bar-nav" aria-label="Navigation">
+      <a href="#" class="active">Vérifier</a>
+      <a href="b-landing.html#carton">Le carton 118</a>
+      <a href="#">Espace acteur</a>
+    </nav>
+  </header>
+
+  <section class="v-head">
+    <div>
+      <div class="kicker-row"><span class="exemple-tag">Exemple</span><span class="kicker">Registre public</span></div>
+      <h1>Vérifier<br>un code.</h1>
+      <p>Tapez le code sous l'étiquette ou scannez le QR code. Pas de compte. Le registre répond tout de suite.</p>
+    </div>
+    <div class="v-input">
+      <label for="code">Code de l'unité</label>
+      <div class="line">
+        <input id="code" type="text" value="7K3M9Q2XA4TP6VYH8C1N5B0ZDR" readonly>
+        <button type="button">Vérifier</button>
+      </div>
+      <p class="hint">26 caractères · espaces et tirets ignorés<br>La caméra s'ouvre seulement si vous la demandez.</p>
+    </div>
+  </section>
+
+  <section class="verdict-panel" aria-label="Résultat de la vérification">
+    <div class="vp-top">
+      <span>Résultat du registre · Code 7K3M…B0ZD</span>
+      <span><b>Attention</b> — déjà vendu</span>
+    </div>
+    <div class="verdict-word">
+      Déjà vendu
+      <span>Unité 04 · Carton 118 · 18 · 03 · 2026 — 14 h 40 · Boutique Atlas, Casablanca</span>
+    </div>
+    <div class="vp-bottom">
+      <p class="answer">Ce code existe. La bouteille n° 04 est sortie de la coopérative Amal à Taroudant, a voyagé dans le carton 118, puis <b>a été vendue</b> à la boutique Atlas.</p>
+      <p class="warn">Un code peut être recopié. Si la bouteille est encore fermée et que vous doutez, regardez le bouchon et l'étiquette, puis signalez-la sans compte.</p>
+    </div>
+  </section>
+
+  <section class="v-facts">
+    <div class="v-fact">
+      <dt>Coopérative d'origine</dt>
+      <dd>Coopérative Amal<small>COOP-001 (exemple) · Taroudant</small></dd>
+    </div>
+    <div class="v-fact">
+      <dt>Détenteur actuel</dt>
+      <dd>Boutique Atlas<small>SEL-001 (exemple) · Casablanca</small></dd>
+    </div>
+    <div class="v-fact">
+      <dt>Empreinte du code</dt>
+      <dd>0x9f3c…f0012<small>0x9f3c41e7a8d2b5c60e1f7a94d3b8c2e5f0167a4b9c8d2e3f4a5b6c7d8e9f0012</small></dd>
+    </div>
+  </section>
+
+  <section class="manifest-table-wrap">
+    <div class="mt-head">
+      <div>
+        <p class="eyebrow">Historique complet · 6 étapes</p>
+        <h2 style="margin:0">Le trajet, ligne par ligne</h2>
+      </div>
+      <p>Chaque ligne est une transaction signée. Rien n'est supprimé. Les adresses sont raccourcies.</p>
+    </div>
+    <table class="mt">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Étape</th>
+          <th>Lieu</th>
+          <th style="text-align:right">Preuve (tx)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="c-date">18·03·26 — 14:40</td>
+          <td class="c-event">Bouteille vendue<span class="flag">Dernière</span></td>
+          <td class="c-place">Boutique Atlas, Casablanca</td>
+          <td class="c-hash">0x7a41…c9e2</td>
+        </tr>
+        <tr>
+          <td class="c-date">18·03·26 — 09:30</td>
+          <td class="c-event">Carton reçu et ouvert</td>
+          <td class="c-place">Boutique Atlas, Casablanca</td>
+          <td class="c-hash">0x2f08…b17d</td>
+        </tr>
+        <tr>
+          <td class="c-date">14·03·26 — 16:10</td>
+          <td class="c-event">Livré, en attente de réception</td>
+          <td class="c-place">Transport Youssef, Casablanca</td>
+          <td class="c-hash">0x9c3e…44a1</td>
+        </tr>
+        <tr>
+          <td class="c-date">12·03·26 — 14:05</td>
+          <td class="c-event">Étape : camion en route</td>
+          <td class="c-place">Oulad Teïma</td>
+          <td class="c-hash">0x51bd…0e6f</td>
+        </tr>
+        <tr>
+          <td class="c-date">12·03·26 — 08:12</td>
+          <td class="c-event">Enlèvement confirmé</td>
+          <td class="c-place">Transport Youssef, Taroudant</td>
+          <td class="c-hash">0x0d72…9b3c</td>
+        </tr>
+        <tr>
+          <td class="c-date">12·03·26 — 07:40</td>
+          <td class="c-event">Carton créé, 10 unités scellées</td>
+          <td class="c-place">Coopérative Amal, Taroudant</td>
+          <td class="c-hash">0xe3a9…71f4</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <b>Traçabilité — le bordereau du carton</b>
+    <span class="meta">Maquette — direction B. Code, carton et dates fictifs. Sur la vraie page : signalement, enregistrement du produit et accès à la caméra.</span>
+  </footer>
+</div>
+</body>
+</html>
