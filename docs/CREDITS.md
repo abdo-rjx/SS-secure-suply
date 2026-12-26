@@ -1,5 +1,37 @@
 # CREDITS
 
+## Isometric public site (Step 1, December 2026)
+
+### 3D models (all CC0, recoloured to the site palette)
+
+| Pack | Source | License | Files used |
+|---|---|---|---|
+| City Kit (Industrial) 1.0 | https://kenney.nl/assets/city-kit-industrial | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | `frontend/public/models/kenney/city-kit-industrial/` (13 GLB) |
+| City Kit (Commercial) 2.1 | https://kenney.nl/assets/city-kit-commercial | CC0 1.0 | `frontend/public/models/kenney/city-kit-commercial/` (13 GLB) |
+| City Kit (Roads) | https://kenney.nl/assets/city-kit-roads | CC0 1.0 | `frontend/public/models/kenney/city-kit-roads/` (6 GLB, prepared, not placed in Step 1) |
+| Car Kit 3.1 | https://kenney.nl/assets/car-kit | CC0 1.0 | `frontend/public/models/kenney/car-kit/` (delivery, box, truck) |
+| Watercraft Kit | https://kenney.nl/assets/watercraft-kit | CC0 1.0 | `frontend/public/models/kenney/watercraft-kit/` (ship-cargo-b, cargo-container-a, boat-tug-a) |
+| Nature Kit | https://kenney.nl/assets/nature-kit | CC0 1.0 | `frontend/public/models/kenney/nature-kit/` (trees, bush, grass, rocks, stump) |
+
+Each pack's original `License.txt` is copied next to its models. `scripts/prepare-models.py` copies the selection and
+rewrites the 512×512 colormap to the palette (olive, dark green, cream, sand, burnt orange, white). The originals were
+not modified in shape. Own geometry built for this project: argan bottle, shipping carton with flaps and tape, QR label,
+worker figure, ground, road, water and pedestal.
+
+### Code and fonts
+
+| Item | Source | License | Use |
+|---|---|---|---|
+| GSAP 3.15.1 + ScrollTrigger | https://gsap.com/ | Standard "No Charge" GSAP License (free, commercial use allowed; https://gsap.com/standard-license) | pinned, scrubbed story (`frontend/src/story/Story.tsx`) |
+| @react-three/fiber 9.8.2 | https://github.com/pmndrs/react-three-fiber | MIT | orthographic 3D canvas |
+| @react-three/drei 10.7.9 | https://github.com/pmndrs/drei | MIT | `useGLTF`, `useTexture`, `useCursor` |
+| three 0.188.0 | https://threejs.org/ | MIT | 3D renderer |
+| Archivo Variable (`@fontsource-variable/archivo` 6.0.0) | https://fonts.google.com/specimen/Archivo | SIL OFL 1.1 | headline font fallback (the files planned for `assets/fonts/` were not provided) |
+
+Work Sans, IBM Plex Mono and Newsreader remain loaded from Google Fonts (SIL OFL 1.1). The reference images
+`assets/reference/site.png`, `font.png` and `colors.png` are style references only; nothing was copied from them.
+
+
 Every third-party component used in the frontend, with source, license and file.
 Components written by us are marked "own" (no third-party code copied).
 

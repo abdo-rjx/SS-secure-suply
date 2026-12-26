@@ -1,0 +1,661 @@
+/* Isometric public site — palette, typography, pinned scroll story (Step 1). */
+
+.iso-site {
+  --paper: #fefae0;
+  --paper2: #f3ecc7;
+  --card: #ffffff;
+  --ink: #283618;
+  --soft: #59652f;
+  --accent: #bc6c25;
+  --ok: #606c38;
+  --warn: #bc6c25;
+  --rule: rgba(40, 54, 24, 0.22);
+  --app-serif: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --iso-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --iso-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  background-color: #fefae0;
+  color: #283618;
+  font-family: var(--iso-sans);
+}
+
+.iso-site .iso-display {
+  font-family: var(--iso-display);
+}
+
+/* ---------- Story stage ---------- */
+
+.iso-story {
+  position: relative;
+  background: #fefae0;
+}
+
+.iso-stage {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: #fefae0;
+  --p: 0;
+}
+
+.iso-canvas-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.iso-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #4f5b2f;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.iso-overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.iso-scene {
+  position: absolute;
+  opacity: 0;
+  transition:
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.iso-scene a,
+.iso-scene button {
+  pointer-events: auto;
+}
+
+.iso-scene.is-current {
+  opacity: 1;
+}
+
+.iso-scene-1 {
+  top: clamp(18px, 5vh, 54px);
+  left: 50%;
+  width: min(1120px, 92vw);
+  text-align: center;
+  transform: translate(-50%, 14px);
+}
+
+.iso-scene-1.is-current {
+  transform: translate(-50%, 0);
+}
+
+.iso-scene-2,
+.iso-scene-3 {
+  left: clamp(16px, 4vw, 56px);
+  top: clamp(120px, 20vh, 210px);
+  width: min(430px, 38vw);
+  padding: 26px 28px 24px;
+  background: #fefae0;
+  border: 2px solid #283618;
+  box-shadow: 10px 10px 0 #bc6c25;
+  transform: translateY(14px);
+}
+
+.iso-scene-2.is-current,
+.iso-scene-3.is-current {
+  transform: translateY(0);
+}
+
+.iso-kicker {
+  margin: 0 0 12px;
+  font-family: var(--iso-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4f5b2f;
+}
+
+.iso-h1 {
+  margin: 0;
+  font-family: var(--iso-display);
+  font-weight: 850;
+  font-size: clamp(2.7rem, 8.4vw, 7.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #283618;
+}
+
+.iso-h1 span {
+  color: #bc6c25;
+}
+
+.iso-h2 {
+  margin: 0 0 12px;
+  font-family: var(--iso-display);
+  font-weight: 800;
+  font-size: clamp(1.65rem, 2.5vw, 2.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #283618;
+}
+
+.iso-lead {
+  display: inline-block;
+  margin: 18px auto 0;
+  max-width: 46ch;
+  padding: 4px 12px;
+  background: #fefae0;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+  line-height: 1.5;
+  color: #283618;
+}
+
+.iso-body {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: #283618;
+}
+
+.iso-hint {
+  margin: 18px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4f5b2f;
+}
+
+.iso-tip {
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid #bc6c25;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #283618;
+}
+
+.iso-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  margin-top: 26px;
+}
+
+.iso-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 26px;
+  border: 2px solid #283618;
+  border-radius: 0;
+  font-family: var(--iso-sans);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.iso-btn-primary {
+  background: #bc6c25;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 5px 5px 0 #283618;
+}
+
+.iso-btn-primary:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 #283618;
+}
+
+.iso-btn-primary:active {
+  transform: translate(1px, 1px);
+  box-shadow: 3px 3px 0 #283618;
+}
+
+.iso-btn-ghost {
+  background: #fefae0;
+  color: #283618;
+  font-weight: 600;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.iso-btn-ghost:hover {
+  background: #283618;
+  color: #fefae0;
+}
+
+/* ---------- Receipt card (scene 3) ---------- */
+
+.iso-receipt {
+  --slide: clamp(0, calc((var(--p) - 0.79) / 0.09), 1);
+  position: absolute;
+  right: clamp(72px, 8vw, 124px);
+  bottom: 11vh;
+  width: min(352px, 84vw);
+  padding: 18px 20px 16px;
+  background: #ffffff;
+  border: 2px solid #283618;
+  box-shadow: 10px 10px 0 #bc6c25;
+  opacity: var(--slide);
+  transform: translateX(calc((1 - var(--slide)) * 115%));
+  will-change: transform, opacity;
+}
+
+.iso-receipt-kicker {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4f5b2f;
+}
+
+.iso-receipt-title {
+  margin: 0 0 12px;
+  font-family: var(--iso-display);
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #283618;
+}
+
+.iso-receipt dl {
+  margin: 0;
+}
+
+.iso-receipt dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid rgba(40, 54, 24, 0.2);
+  font-size: 13px;
+}
+
+.iso-receipt dt {
+  color: #4f5b2f;
+}
+
+.iso-receipt dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  color: #283618;
+}
+
+.iso-receipt-note {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 2px solid #283618;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #4f5b2f;
+}
+
+.iso-receipt.is-static {
+  position: static;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 20px;
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Progress rail and skip link ---------- */
+
+.iso-rail {
+  position: absolute;
+  bottom: clamp(14px, 3vh, 26px);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: #fefae0;
+  border: 2px solid #283618;
+  transform: translateX(-50%);
+}
+
+.iso-rail-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #283618;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.iso-rail-item:hover {
+  opacity: 1;
+}
+
+.iso-rail-num {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #283618;
+  background: #fefae0;
+  font-family: var(--iso-display);
+  font-weight: 800;
+  font-size: 13px;
+  color: #283618;
+}
+
+.iso-rail-label {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #283618;
+  white-space: nowrap;
+}
+
+.iso-rail-item.is-active {
+  opacity: 1;
+}
+
+.iso-rail-item.is-active .iso-rail-label {
+  display: inline-block;
+}
+
+.iso-rail-item.is-active .iso-rail-num {
+  background: #bc6c25;
+  color: #ffffff;
+}
+
+.iso-skip {
+  position: absolute;
+  left: clamp(12px, 2vw, 28px);
+  bottom: clamp(14px, 3vh, 26px);
+  z-index: 5;
+  padding: 7px 12px;
+  border: 2px solid #283618;
+  background: #fefae0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #283618;
+  text-decoration: none;
+}
+
+.iso-skip:hover {
+  background: #283618;
+  color: #fefae0;
+}
+
+/* ---------- Actor card ---------- */
+
+.iso-card {
+  position: absolute;
+  left: clamp(12px, 3vw, 40px);
+  bottom: clamp(64px, 10vh, 96px);
+  z-index: 6;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px 14px;
+  background: #ffffff;
+  border: 2px solid #283618;
+  box-shadow: 8px 8px 0 #bc6c25;
+}
+
+.iso-card-close {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+  color: #283618;
+  cursor: pointer;
+}
+
+.iso-card-role {
+  margin: 0 0 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #4f5b2f;
+}
+
+.iso-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--iso-display);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  color: #283618;
+}
+
+.iso-card-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #283618;
+}
+
+.iso-card-note {
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  color: #4f5b2f;
+}
+
+/* ---------- Reduced motion: stacked still scenes ---------- */
+
+.iso-stills {
+  background: #fefae0;
+}
+
+.iso-still {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(20px, 4vw, 56px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 60px) clamp(16px, 4vw, 56px);
+  border-bottom: 2px solid #283618;
+}
+
+.iso-still-canvas {
+  position: relative;
+  height: clamp(300px, 44vw, 500px);
+  overflow: hidden;
+  border: 2px solid #283618;
+  background: #fefae0;
+}
+
+.iso-still-text .iso-lead {
+  margin-left: 0;
+}
+
+.iso-still-text .iso-actions {
+  justify-content: flex-start;
+  margin-top: 20px;
+}
+
+.iso-note {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  color: #4f5b2f;
+}
+
+.iso-stills .iso-card {
+  position: fixed;
+  bottom: 20px;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 820px) {
+  .iso-scene-1 {
+    top: 10px;
+    width: 94vw;
+  }
+
+  .iso-h1 {
+    font-size: clamp(2.1rem, 12vw, 3.4rem);
+  }
+
+  .iso-lead {
+    margin-top: 10px;
+    max-width: 36ch;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .iso-actions {
+    margin-top: 14px;
+    gap: 8px 12px;
+  }
+
+  .iso-btn {
+    min-height: 46px;
+    padding: 0 18px;
+    font-size: 16px;
+  }
+
+  .iso-btn-primary {
+    min-height: 50px;
+    font-size: 18px;
+  }
+
+  .iso-hint {
+    display: none;
+  }
+
+  .iso-scene-2,
+  .iso-scene-3 {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 64px;
+    width: auto;
+    padding: 13px 15px 12px;
+    box-shadow: 6px 6px 0 #bc6c25;
+  }
+
+  .iso-scene-3 {
+    bottom: 242px;
+  }
+
+  .iso-scene-3 .iso-body {
+    display: none;
+  }
+
+  .iso-kicker {
+    margin-bottom: 6px;
+    font-size: 10.5px;
+  }
+
+  .iso-h2 {
+    margin-bottom: 6px;
+    font-size: 21px;
+  }
+
+  .iso-body {
+    margin-bottom: 4px;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .iso-tip {
+    margin-top: 8px;
+    font-size: 12.5px;
+  }
+
+  .iso-rail {
+    bottom: 10px;
+    gap: 6px;
+    padding: 4px 8px;
+  }
+
+  .iso-rail-label {
+    display: none !important;
+  }
+
+  .iso-rail-num {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .iso-skip {
+    bottom: 14px;
+    left: 10px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .iso-receipt {
+    right: 12px;
+    bottom: 62px;
+    left: 12px;
+    width: auto;
+    padding: 10px 13px 9px;
+    box-shadow: 6px 6px 0 #bc6c25;
+  }
+
+  .iso-receipt-title {
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+
+  .iso-receipt dl > div {
+    padding: 2px 0;
+    font-size: 11.5px;
+  }
+
+  .iso-receipt dl > div:nth-child(n + 4) {
+    display: none;
+  }
+
+  .iso-receipt-note {
+    font-size: 10px;
+    margin-top: 6px;
+    padding-top: 5px;
+  }
+
+  .iso-receipt.is-static {
+    position: static;
+    padding: 12px 14px 10px;
+  }
+
+  .iso-receipt.is-static dl > div:nth-child(n + 4) {
+    display: flex;
+  }
+
+  .iso-card {
+    bottom: 56px;
+    left: 12px;
+  }
+
+  .iso-still {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px 14px 24px;
+  }
+
+  .iso-still-canvas {
+    height: 300px;
+  }
+}

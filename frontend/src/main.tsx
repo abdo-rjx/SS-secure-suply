@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 import App from "./App";
 import { wagmiConfig } from "./config";
+import "@fontsource-variable/archivo";
 import "./index.css";
 
 const queryClient = new QueryClient();

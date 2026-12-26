@@ -6,7 +6,8 @@
    The same token names work in light and dark (html.dark swaps the variables). */
 @theme inline {
   --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-serif: var(--app-serif);
+  --font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --font-hand: "Caveat", cursive;
   --color-paper: var(--paper);
@@ -20,6 +21,7 @@
 }
 
 :root {
+  --app-serif: "Newsreader", ui-serif, Georgia, serif;
   --paper: #f4eee1;
   --paper2: #ebe1cc;
   --card: #fbf8f0;
