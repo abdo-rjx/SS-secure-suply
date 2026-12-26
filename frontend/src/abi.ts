@@ -1291,6 +1291,17 @@ export const traceabilityAbi = [
   },
   {
     "type": "error",
+    "name": "StepTypeTooLong",
+    "inputs": [
+      {
+        "name": "length",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "Unauthorized",
     "inputs": [
       {

@@ -90,3 +90,70 @@ Additional notes:
     only for local development.
 12. **Sepolia deployment still has trust assumptions.** The admin key controls the contract
     owner wallet; losing it loses admin control. No deployment was done in Phase 7.
+
+## Attacker review — contract, admin_tx, auth, wallet, verification, indexer (redesign step 3)
+
+Re-read as an attacker: `contracts/src/Traceability.sol`, `backend/src/admin_tx.rs`,
+`auth/google.rs`, `auth/session.rs`, `wallet_msg.rs`, `routes/wallet.rs`,
+`routes/onboarding.rs`, `routes/admin.rs`, `routes/verify.rs`, `verify.rs`, `indexer.rs`,
+`routes/customer.rs`, `chain.rs` and the frontend verifier. Method: for each finding write a
+failing test first, then fix it and re-run the test. No security check or test was removed.
+
+### Fixed
+
+| # | Finding | Attack | Test written first (failed) | Fix |
+|---|---|---|---|---|
+| F1 | Verification history leaked sibling units' actions. The query matched `code_hash = $1 OR carton_id = $2`; every unit-level event also carries its carton id, so an unsold ORIGINAL unit showed "Unité vendue" when another unit of the same carton was sold. | A buyer scans unit A (unsold, status ORIGINAL) and reads "Unité vendue" in its history, which is false for that unit. | `backend/tests/phase3.rs::verify_history_keeps_carton_events_and_only_own_unit_events` — failed with `[CARTON_CREATED, CARTON_OPENED, UNIT_SOLD]` for unit A. | `verify.rs`: carton-level events are matched with `carton_id = $2 AND code_hash = 0x00…00`; unit events only with `code_hash = $1`. Test now passes and the sold unit B still shows its own `UNIT_SOLD`. |
+| F2 | `POST /api/reports` was public, unauthenticated, unlimited: each call inserts a database row and makes two chain RPC calls (`unit_info`, `carton_info`). | A script floods reports with no rate limit to fill the `reports` table and load the RPC. | `backend/tests/phase5.rs::public_reports_are_rate_limited` — third report returned 201 instead of 429. | `app.rs`: the same per-IP limiter now also covers `POST /api/reports`, in a separate `reports:` bucket, with the configured `VERIFY_RATE_LIMIT` (default 30 per 60 s). Over the limit -> 429 `rate_limited`. |
+| F3 | Rate limiter map grew forever. Entries were never removed, so every new client IP added one map entry for the process lifetime. | Many distinct source IPs slowly grow backend memory. | `backend/src/state.rs::tests::expired_rate_limit_entries_are_pruned` — map length 101 instead of 1. | `state.rs`: `check()` drops entries whose 60 s window has ended before counting. |
+| F4 | `addStep` limited `place` to 64 bytes but not `stepType`. A transporter is the only caller of their own InTransit order, but a valid call could emit an arbitrarily large string in event data, which the indexer stores in `chain_events.data`. | An approved transporter bloats chain event data and the indexer table with oversized `stepType` values. | `contracts/test/Order.t.sol::test_addStep_revertsWhenStepTypeTooLong` — call did not revert. | `Traceability.sol`: new error `StepTypeTooLong(uint256)` and check `bytes(stepType).length <= 64` (same bound as `place`, documented in `docs/DECISIONS.md`). `test_addStep_success_stepTypeOf64Bytes` covers the boundary. Frontend ABI regenerated and French message added. |
+
+Checks after the fixes: `forge test` 195 passed, 0 failed; `cargo test` 50 passed, 0 failed
+(13 unit + 17 api + 10 phase3 + 4 phase4 + 6 phase5); `npm run build` passes.
+
+### Reviewed, no bug found
+
+- Contract access control and state checks: every state-changing function re-checked against
+  `docs/SPEC.md` section 5 (caller role, ownership, order/carton state, removed parties).
+  `acceptOrder`, `releaseToTransporter` and the confirm functions call `_requireParties`;
+  `declineTransport` needs only the transporter role because it returns cartons to `InStock`.
+  No path changes an `Opened` carton, so `acceptUnit` does not need a carton-state check.
+- Admin transaction verification: chain id, successful receipt, contract address, sender is
+  `owner()`, `History` topic/action/payload (wallet + role), log address, single-use hash.
+  The event payload shape (`address`, `Role` low byte) cannot be forged by another contract.
+- Auth: Google ID token is RS256 only, `kid` lookup, audience, issuer, expiry with leeway,
+  `email_verified`; sessions are opaque 32-byte random tokens stored hashed, HttpOnly,
+  SameSite=Lax, Secure by default; CSRF header compared in constant time on every mutating
+  request that carries a valid session.
+- Wallet linking: nonce is random, bound to user and address, 10 min TTL, only the newest one
+  is valid, single use, `FOR UPDATE` transaction; signature is checked with EIP-191 recovery
+  against the requested address; a wallet already linked to another user is refused by the
+  database unique constraint.
+- Verification: contract state is read on every call (late indexer cannot change the result);
+  result order is CANCELLED, BLOCKED, NOT_ACTIVATED, SOLD, ORIGINAL, UNKNOWN; public responses
+  never include email; the stored scan id is a SHA-256 hash.
+- Indexer: idempotent on `(tx_hash, log_index)`, cursor and batch commit in one transaction,
+  contract address and `History` topic filtered, `removed` logs skipped.
+
+### Found, not fixed (and why)
+
+1. **Client-controlled `scan_id` can suppress the anti-copy counter.** The same `scan_id` for
+   the same code is counted once (a page refresh is not a new scan). A caller who reuses one
+   `scan_id` for every request keeps the count at 1 and never triggers an alert. This
+   behaviour is required by the Phase 5 spec ("the same `scan_id` … does not increment"), so
+   changing it needs your decision. A server-side fingerprint or per-visitor token would be
+   the fix. Documented also in the limits below (rate limiting still applies).
+2. **JWKS key cache has no TTL or eviction.** Keys are fetched again only when an unknown
+   `kid` arrives; an old Google key stays trusted for the process lifetime. Exploiting it
+   needs a stolen old Google signing key, so the risk is low. A cache TTL (for example one
+   hour) with an HTTP-level test is the fix; not done because it needs a new fetch test and
+   has no effect on the current local flow.
+3. **Indexer does not rewind on chain reorganisation.** `removed` logs are skipped, but rows
+   already indexed stay. On Anvil there is no reorg; a production deployment should re-index
+   the last N blocks. Not fixed (out of scope for the local chain).
+4. **In-memory rate limit and reverse proxy** (already limit 2 above): the limiter is now
+   pruned, but it is still per process and keyed on the socket peer address.
+5. **`POST /api/auth/google` has no rate limit.** It only verifies a signed token; failed
+   verification does not create a session. Low risk, not fixed.
+6. **`addStep` event data is public.** The step type and place are readable by anyone; no
+   secret belongs there (the UI already says so). Not a bug, noted.

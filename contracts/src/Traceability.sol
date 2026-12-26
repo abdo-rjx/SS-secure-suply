@@ -179,6 +179,7 @@ contract Traceability is Ownable2Step {
     error WrongCartonCount(uint256 expected, uint256 got);
     error CartonsDifferentOrigin(uint256 cartonId);
     error PlaceTooLong(uint256 length);
+    error StepTypeTooLong(uint256 length);
 
     error UnitNotOwned(bytes32 codeHash, address caller);
     error UnitAlreadySold(bytes32 codeHash);
@@ -554,6 +555,7 @@ contract Traceability is Ownable2Step {
         if (order.state != OrderState.InTransit) {
             revert InvalidOrderState(orderId, order.state);
         }
+        if (bytes(stepType).length > 64) revert StepTypeTooLong(bytes(stepType).length);
         if (bytes(place).length > 64) revert PlaceTooLong(bytes(place).length);
 
         emit History(

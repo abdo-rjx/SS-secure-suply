@@ -50,6 +50,7 @@ const CONTRACT_ERROR_TEXT: Record<string, string> = {
   NotOfferedTo: "Cette unité ne vous est pas proposée.",
   CannotOfferToSelf: "Vous ne pouvez pas vous proposer une unité à vous-même.",
   PlaceTooLong: "Le lieu doit faire 64 octets maximum.",
+  StepTypeTooLong: "Le type d'étape doit faire 64 octets maximum.",
   InvalidQuantity: "Quantité invalide (1 à 10 cartons).",
   BuyerIsSender: "Vous ne pouvez pas commander vos propres cartons.",
   InvalidSender: "Le fournisseur choisi n'a pas de rôle valide.",

@@ -1016,6 +1016,21 @@ contract OrderTest is BaseTest {
         t.addStep(orderId, "Depart", place);
     }
 
+    function test_addStep_revertsWhenStepTypeTooLong() public {
+        (uint256 orderId, ) = _orderInTransit();
+        string memory stepType = new string(65);
+        vm.prank(transporter);
+        vm.expectRevert(abi.encodeWithSelector(Traceability.StepTypeTooLong.selector, 65));
+        t.addStep(orderId, stepType, "Agadir");
+    }
+
+    function test_addStep_success_stepTypeOf64Bytes() public {
+        (uint256 orderId, ) = _orderInTransit();
+        string memory stepType = new string(64);
+        vm.prank(transporter);
+        t.addStep(orderId, stepType, "Agadir");
+    }
+
     function test_addStep_revertsInWrongState() public {
         (uint256 requestedId, ) = _orderRequested();
         vm.prank(transporter);

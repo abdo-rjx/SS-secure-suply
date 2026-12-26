@@ -1,12 +1,14 @@
 mod common;
 
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use axum::body::Body;
+use axum::extract::connect_info::MockConnectInfo;
 use axum::http::{Request, StatusCode};
 use axum::Router;
 use backend::chain::{CartonInfo, UnitInfo};
-use backend::codes::code_hash_hex;
+use backend::codes::{code_hash_hex, generate_code};
 use serde_json::{json, Value};
 use sqlx::PgPool;
 
@@ -470,4 +472,33 @@ async fn cooperative_sees_own_alerts(pool: PgPool) {
 
     // Unused helper silence.
     let _ = tx_hash(1);
+}
+
+#[sqlx::test(migrations = "./migrations")]
+async fn public_reports_are_rate_limited(pool: PgPool) {
+    let chain = Arc::new(MockChain::new());
+    let config = backend::config::Config {
+        verify_rate_limit: 2,
+        ..common::test_config()
+    };
+    let app = app_with_config(pool.clone(), chain, config)
+        .layer(MockConnectInfo(SocketAddr::from(([10, 0, 0, 9], 12345))));
+    let hash = code_hash_hex(&generate_code().unwrap().0);
+    for i in 0..2 {
+        let req = common::post_json(
+            "/api/reports",
+            &json!({ "code_hash": hash, "message": format!("signalement {i}") }),
+            None,
+        );
+        let (status, _, body) = common::send(&app, req).await;
+        assert_eq!(status, StatusCode::CREATED, "{body}");
+    }
+    let req = common::post_json(
+        "/api/reports",
+        &json!({ "code_hash": hash, "message": "trop de signalements" }),
+        None,
+    );
+    let (status, _, body) = common::send(&app, req).await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS, "{body}");
+    assert_eq!(body["message"], "rate_limited");
 }

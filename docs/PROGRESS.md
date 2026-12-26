@@ -113,6 +113,17 @@ Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting fo
 - All tests after the changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes (Vite chunk-size warning only); `scripts/e2e-anvil.sh` E2E PASSED (18 chain events = 18 rows); `scripts/e2e-ui.sh` 9 Playwright tests passed.
 - Not done: real Google sign-in and real MetaMask extension are still to test by hand (guide written for this); no deployment.
 
+## Security attacker review — DONE (redesign step 3)
+- Baseline before changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes.
+- Re-read `Traceability.sol`, `admin_tx.rs`, auth (Google/session), wallet linking, verification, indexer, reports and chain client as an attacker; findings and what was not fixed are in `docs/SECURITY.md` (section "Attacker review").
+- Four bugs, each with a failing test written first and then fixed:
+  1. Verification history showed a sibling unit's `UNIT_SOLD` in the history of an unsold unit (`verify.rs` query). Now carton events need zero `code_hash`, unit events match the verified `code_hash`. Test `verify_history_keeps_carton_events_and_only_own_unit_events`.
+  2. Public `POST /api/reports` had no rate limit. Now covered by the per-IP limiter (`reports:` bucket, `VERIFY_RATE_LIMIT`). Test `public_reports_are_rate_limited`.
+  3. Rate limiter map never dropped expired entries. Now pruned in `check()`. Unit test `expired_rate_limit_entries_are_pruned`.
+  4. Contract `addStep` had no bound on `stepType`. New error `StepTypeTooLong`, limit 64 bytes like `place`. Tests `test_addStep_revertsWhenStepTypeTooLong` and `test_addStep_success_stepTypeOf64Bytes`; `frontend/src/abi.ts` regenerated (195 Foundry tests now).
+- Not fixed, documented: client-controlled `scan_id` can suppress anti-copy count (Phase 5 spec), JWKS cache has no TTL, indexer does not rewind on reorg, `/api/auth/google` has no rate limit.
+- Checks after fixes: `forge test` 195 passed, 0 failed; `cargo test` 50 passed, 0 failed (13 unit + 17 api + 10 phase3 + 4 phase4 + 6 phase5); `npm run build` passes (Vite chunk warning only). No test removed or weakened.
+
 ## Visual redesign — step 1 and step 2 DONE (waiting for the user's choice)
 - No app logic, API, contract or security change. No deployment.
 - `docs/DESIGN_DIRECTIONS.md`: list of 12 generic/AI-made points seen in the current screenshots and styles, studied references with links, verified photo licenses, and two proposed directions with their palette, fonts, layout, story, hand-drawn SVGs and verification treatment.

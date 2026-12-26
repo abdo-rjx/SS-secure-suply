@@ -24,6 +24,8 @@ impl RateLimiter {
     pub fn check(&self, key: &str, limit: u32) -> Result<(), AppError> {
         let mut map = self.inner.lock().expect("rate limiter lock");
         let now = Instant::now();
+        // Drop finished windows so the map cannot grow without bound.
+        map.retain(|_, (started, _)| now.duration_since(*started) < Duration::from_secs(60));
         let entry = map.entry(key.to_string()).or_insert((now, 0));
         if now.duration_since(entry.0) >= Duration::from_secs(60) {
             *entry = (now, 0);
@@ -63,5 +65,33 @@ impl AppState {
             chain,
             rate_limiter: Arc::new(RateLimiter::new()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn expired_rate_limit_entries_are_pruned() {
+        let limiter = RateLimiter::new();
+        let old = Instant::now() - Duration::from_secs(120);
+        {
+            let mut map = limiter.inner.lock().expect("lock");
+            for i in 0..100 {
+                map.insert(format!("ip-{i}"), (old, 1));
+            }
+        }
+        limiter.check("fresh", 30).expect("first check");
+        let len = limiter.inner.lock().expect("lock").len();
+        assert_eq!(len, 1, "expired entries must be removed");
+    }
+
+    #[test]
+    fn active_entries_still_count() {
+        let limiter = RateLimiter::new();
+        limiter.check("ip", 2).expect("first");
+        limiter.check("ip", 2).expect("second");
+        assert!(limiter.check("ip", 2).is_err());
     }
 }

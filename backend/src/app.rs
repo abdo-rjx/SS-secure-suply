@@ -47,13 +47,16 @@ pub async fn csrf_middleware(
     Ok(next.run(req).await)
 }
 
-/// Rate limit for the public verify route, per client IP.
+/// Rate limit for the public routes, per client IP. `POST /api/verify` and the
+/// public `POST /api/reports` (anonymous write + chain reads) each have their own
+/// bucket and share the configured `VERIFY_RATE_LIMIT` value.
 pub async fn verify_rate_limit(
     State(state): State<AppState>,
     req: Request,
     next: Next,
 ) -> Result<Response, AppError> {
-    if req.method() == Method::POST && req.uri().path() == "/api/verify" {
+    let path = req.uri().path();
+    if req.method() == Method::POST && (path == "/api/verify" || path == "/api/reports") {
         let ip = req
             .extensions()
             .get::<ConnectInfo<SocketAddr>>()
@@ -64,9 +67,14 @@ pub async fn verify_rate_limit(
                     .map(|c| c.0.ip().to_string())
             })
             .unwrap_or_else(|| "unknown".to_string());
+        let key = if path == "/api/reports" {
+            format!("reports:{ip}")
+        } else {
+            ip
+        };
         state
             .rate_limiter
-            .check(&ip, state.config.verify_rate_limit)?;
+            .check(&key, state.config.verify_rate_limit)?;
     }
     Ok(next.run(req).await)
 }

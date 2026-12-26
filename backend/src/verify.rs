@@ -188,13 +188,19 @@ pub async fn verify_code(
         .await?;
     }
 
+    // Carton-level events (CARTON_CREATED, CARTON_OPENED, ...) carry carton_id and a
+    // zero code_hash; unit-level events carry the unit code_hash (and the carton id).
+    // Matching on carton_id alone would show the sale of a sibling unit in the history
+    // of an unsold unit, so unit events are matched on the verified code_hash only.
+    let zero_hash = format!("0x{}", "00".repeat(32));
     let history = sqlx::query_as::<_, HistoryView>(
         "SELECT action, actor, tx_hash, block_number, log_index, event_timestamp AS timestamp \
-         FROM chain_events WHERE code_hash = $1 OR carton_id = $2 \
+         FROM chain_events WHERE code_hash = $1 OR (carton_id = $2 AND code_hash = $3) \
          ORDER BY block_number ASC, log_index ASC",
     )
     .bind(&code_hash)
     .bind(carton.id.to_string())
+    .bind(&zero_hash)
     .fetch_all(&state.pool)
     .await?;
 

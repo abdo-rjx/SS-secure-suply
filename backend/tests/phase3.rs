@@ -234,6 +234,86 @@ async fn verify_reads_contract_state_when_indexer_is_late(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "./migrations")]
+async fn verify_history_keeps_carton_events_and_only_own_unit_events(pool: PgPool) {
+    let chain = Arc::new(MockChain::new());
+    let state = common::state_with_config(pool.clone(), chain.clone(), common::test_config());
+    let app = backend::app::build_router(state.clone());
+    let origin_wallet = hex_wallet(0x81);
+    let holder_wallet = hex_wallet(0x82);
+    let (code_a, hash_a) = generate_code().unwrap();
+    let (code_b, hash_b) = generate_code().unwrap();
+    chain.set_unit(&hash_a, unit(40, &holder_wallet, true, false));
+    chain.set_unit(&hash_b, unit(40, &holder_wallet, true, true));
+    chain.set_carton(carton(40, &origin_wallet, &holder_wallet, 3, true));
+    chain.push_log(common::history_log(
+        1,
+        &tx_hash(120),
+        0,
+        "CARTON_CREATED",
+        &origin_wallet,
+        40,
+        0,
+        &common::zero_code_hash(),
+        &[],
+    ));
+    chain.push_log(common::history_log(
+        2,
+        &tx_hash(121),
+        0,
+        "CARTON_OPENED",
+        &holder_wallet,
+        40,
+        0,
+        &common::zero_code_hash(),
+        &[],
+    ));
+    chain.push_log(common::history_log(
+        3,
+        &tx_hash(122),
+        0,
+        "UNIT_SOLD",
+        &holder_wallet,
+        40,
+        0,
+        &hash_b,
+        &[],
+    ));
+    chain.set_latest(3);
+    assert_eq!(poll_once(&state).await.expect("poll"), 3);
+
+    // Unit A is unsold: its history must not show the sale of its sibling unit B.
+    let (status, body) = verify(&app, &code_a).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["result"], "ORIGINAL");
+    let actions_a: Vec<&str> = body["history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| h["action"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        actions_a,
+        vec!["CARTON_CREATED", "CARTON_OPENED"],
+        "history of unit A must not include unit B sale: {body}"
+    );
+
+    // Unit B is sold: its own sale is shown after the carton events.
+    let (status, body) = verify(&app, &code_b).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["result"], "SOLD");
+    let actions_b: Vec<&str> = body["history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|h| h["action"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        actions_b,
+        vec!["CARTON_CREATED", "CARTON_OPENED", "UNIT_SOLD"]
+    );
+}
+
+#[sqlx::test(migrations = "./migrations")]
 async fn verify_rate_limit_returns_429(pool: PgPool) {
     let chain = Arc::new(MockChain::new());
     let config = backend::config::Config {

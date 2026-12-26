@@ -19,6 +19,13 @@ Format: choice — reason — exact version.
 - Screenshots — `frontend/e2e/helpers.ts` `capture()` saves 360/1440 light/dark PNG to `docs/screenshots/` (gitignored) and records horizontal overflow or clipped header children as layout issues; the suite fails if any layout issue is found. The carton modal is captured as a viewport screenshot, other pages full page, after scrolling to top.
 - Bugs found by the tests/screenshots and fixed: verifier `hashchange` handling for same-page QR fragment navigation; camera refusal message for plain-string errors from `html5-qrcode`; empty `GOOGLE_JWKS_URL` fallback; 360 px header wrapping/clipping on landing and dashboards; raw English role/status labels on the status page and cooperative footer. No new feature added.
 
+## Security attacker review (redesign step 3)
+- Verification history query (`backend/src/verify.rs`): carton-level events are selected with `carton_id = $2 AND code_hash = zero`, unit-level events with `code_hash = $1`. Reason: every unit event also carries its carton id, so matching on `carton_id` alone showed a sibling unit's `UNIT_SOLD` in the history of an unsold unit. Test `verify_history_keeps_carton_events_and_only_own_unit_events`.
+- `POST /api/reports` rate limit (`backend/src/app.rs`): public reports use the same per-IP limiter as `POST /api/verify`, separate `reports:` bucket, same `VERIFY_RATE_LIMIT` value (default 30 per 60 s). Reason: public write + two chain reads per call; `rate_limited` 429 over the limit. Test `public_reports_are_rate_limited`.
+- Rate limiter pruning (`backend/src/state.rs`): `check()` removes entries whose 60 s window has ended. Reason: map grew with every distinct IP. Unit test `expired_rate_limit_entries_are_pruned`.
+- `addStep` step type bound (`contracts/src/Traceability.sol`): new error `StepTypeTooLong(uint256)` when `bytes(stepType).length > 64`, same bound as `place` (the spec only named `place`). Reason: event data is stored by the indexer; an unbounded string lets an approved transporter bloat chain data and the `chain_events` table. `frontend/src/abi.ts` regenerated from the artifact; French message added in `wallet-ui.tsx`. Tests `test_addStep_revertsWhenStepTypeTooLong`, `test_addStep_success_stepTypeOf64Bytes`.
+- Not fixed (see `docs/SECURITY.md`): client-controlled `scan_id` can suppress the anti-copy counter (required by the Phase 5 spec), JWKS key cache has no TTL, indexer does not rewind on reorg, `POST /api/auth/google` has no rate limit.
+
 ## Phase 0
 - Stack is locked by section 2 of the spec.
 - Foundry — contract toolchain — forge/anvil/cast 1.11.0 (solc 0.8.39, forge-std from `forge init`).
