@@ -30,6 +30,16 @@ Format: choice — reason — exact version.
 - `addStep` step type bound (`contracts/src/Traceability.sol`): new error `StepTypeTooLong(uint256)` when `bytes(stepType).length > 64`, same bound as `place` (the spec only named `place`). Reason: event data is stored by the indexer; an unbounded string lets an approved transporter bloat chain data and the `chain_events` table. `frontend/src/abi.ts` regenerated from the artifact; French message added in `wallet-ui.tsx`. Tests `test_addStep_revertsWhenStepTypeTooLong`, `test_addStep_success_stepTypeOf64Bytes`.
 - Not fixed (see `docs/SECURITY.md`): client-controlled `scan_id` can suppress the anti-copy counter (required by the Phase 5 spec), JWKS key cache has no TTL, indexer does not rewind on reorg, `POST /api/auth/google` has no rate limit.
 
+## Visual redesign — Direction A « Le carnet » applied (redesign step 4)
+- Chosen direction: A « Le carnet » (paper `#F4EEE1`, ink `#1F1C18`, saffron accent `#B03A1E`, green `#24553F` for authentic, ochre `#7A5110` for warning). Reason: human cooperative story, strong round verification stamp, clean on 360 px.
+- Tailwind v4 tokens in `frontend/src/index.css` with `@theme inline` (`paper, paper2, card, ink, soft, accent, ok, warn`); light + dark (`html.dark` overrides the CSS variables). No Tailwind config file (v4 convention already in the project).
+- Fonts in `frontend/index.html`: Newsreader, Work Sans, IBM Plex Mono, Caveat (Google Fonts, OFL). Replaces Fraunces and Inter. No new npm dependency.
+- `Landing.tsx` no longer uses Lenis, `Reveal`, the animated carton or the glow; it shows an editorial page (masthead, example argan bottle story marked « Exemple », credited photo, own bottle/arrow SVGs, live ledger strip from real chain/API data, numbered journey 01–04, product label with example QR, honest limits block). `Reveal` and the `motion`/`lenis` packages stay installed but are no longer imported by the landing.
+- `VerificationPage.tsx`: round stamp with `role="img"` and `aria-label="Résultat : <label>"`; French labels and all logic (camera, report, save, `scan_id`) unchanged. Same E2E texts kept.
+- Other pages (`ui.tsx`, `Charts.tsx`, `App.tsx`, `Auth.tsx`, dashboards, `OrderParts.tsx`, `CustomerSpace.tsx`, `wallet-ui.tsx`, `action.tsx`): hard-coded hex classes replaced with token classes, rounded cards replaced by square ruled cards, masthead header with double rule, mono accent eyebrow + serif title.
+- E2E selector updated: admin request card is now located with `div[data-card]` instead of `div.rounded-2xl` (Card renders `data-card`). Test assertions unchanged otherwise.
+- Photos: `frontend/public/photos/coop-women-bw.jpg` (CC BY-SA 4.0, Catalin Dordea) and `qr-exemple.png`; credited on screen and in `docs/CREDITS.md`.
+- Layout defects found in the regenerated screenshots and fixed: bottle sketch covered the photo caption on the landing (caption padding added); order stepper overflowed on 360 px in seller/transporter dashboards (now a 2-column grid on mobile, 4 on sm, 7 on lg).
 ## Phase 0
 - Stack is locked by section 2 of the spec.
 - Foundry — contract toolchain — forge/anvil/cast 1.11.0 (solc 0.8.39, forge-std from `forge init`).

@@ -5,14 +5,10 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
+/** Paper card: ink border, paper-card fill, no rounded corners. `data-card` is a stable hook for tests. */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      className={cx(
-        "rounded-2xl border border-[#0B1F1A]/10 bg-white/70 p-4 shadow-sm dark:border-[#F2E9D8]/10 dark:bg-white/5 sm:p-5",
-        className,
-      )}
-    >
+    <div data-card className={cx("border border-ink/25 bg-card p-4 sm:p-5", className)}>
       {children}
     </div>
   );
@@ -22,7 +18,7 @@ export function SectionTitle({ children, hint }: { children: ReactNode; hint?: R
   return (
     <div className="mb-3">
       <h2 className="font-serif text-xl font-semibold sm:text-2xl">{children}</h2>
-      {hint ? <p className="mt-1 text-sm opacity-70">{hint}</p> : null}
+      {hint ? <p className="mt-1 max-w-2xl text-sm text-soft">{hint}</p> : null}
     </div>
   );
 }
@@ -31,11 +27,10 @@ type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#0B1F1A] text-[#F2E9D8] hover:bg-[#14352c] dark:bg-[#D9A441] dark:text-[#0B1F1A] dark:hover:bg-[#e5b65e]",
-  secondary:
-    "border border-[#0B1F1A]/20 bg-transparent hover:bg-[#0B1F1A]/5 dark:border-[#F2E9D8]/25 dark:hover:bg-[#F2E9D8]/10",
-  danger: "bg-[#D9534F] text-white hover:bg-[#c24440]",
-  ghost: "bg-transparent hover:bg-[#0B1F1A]/5 dark:hover:bg-[#F2E9D8]/10",
+    "border-ink bg-ink text-paper shadow-[4px_4px_0_var(--accent)] hover:shadow-[5px_5px_0_var(--accent)]",
+  secondary: "border-ink/40 bg-transparent text-ink hover:bg-ink/5",
+  danger: "border-accent bg-accent text-paper hover:bg-accent/90",
+  ghost: "border-transparent bg-transparent text-ink hover:bg-ink/5",
 };
 
 export function Button({
@@ -55,7 +50,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition duration-150 ease-out active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:active:scale-100",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-none border-2 px-3 py-2 text-sm font-medium transition duration-150 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 sm:px-4",
         BUTTON_VARIANTS[variant],
         className,
       )}
@@ -75,11 +70,11 @@ export function Button({
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: "bg-[#0B1F1A]/10 text-[#0B1F1A] dark:bg-[#F2E9D8]/15 dark:text-[#F2E9D8]",
-  success: "bg-[#2FA36B]/15 text-[#1c6b45] dark:text-[#7fe0ac]",
-  warning: "bg-[#D9A441]/20 text-[#7a5a13] dark:text-[#f0c97a]",
-  danger: "bg-[#D9534F]/15 text-[#a1322e] dark:text-[#ff9b98]",
-  info: "bg-[#2F6FA3]/15 text-[#1e4d72] dark:text-[#8fc4ee]",
+  neutral: "border-ink/35 text-ink",
+  success: "border-ok/55 text-ok",
+  warning: "border-warn/55 text-warn",
+  danger: "border-accent/55 text-accent",
+  info: "border-soft/55 text-soft",
 };
 
 export function Badge({
@@ -92,7 +87,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em]",
         BADGE_TONES[tone],
       )}
     >
@@ -114,13 +109,13 @@ export function Field({
     <label className="block text-sm">
       <span className="mb-1 block font-medium">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-xs opacity-70">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs text-soft">{hint}</span> : null}
     </label>
   );
 }
 
 const INPUT_CLASS =
-  "w-full rounded-xl border border-[#0B1F1A]/20 bg-white/80 px-3 py-2 text-sm text-[#0B1F1A] outline-none focus:border-[#D9A441] dark:border-[#F2E9D8]/20 dark:bg-black/20 dark:text-[#F2E9D8]";
+  "w-full rounded-none border border-ink/35 bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-soft/70 focus:border-accent";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(INPUT_CLASS, className)} {...props} />;
@@ -141,10 +136,10 @@ export function Select({ className, children, ...props }: SelectHTMLAttributes<H
 type NoticeTone = "error" | "success" | "info" | "warning";
 
 const NOTICE_TONES: Record<NoticeTone, string> = {
-  error: "border-[#D9534F]/40 bg-[#D9534F]/10 text-[#a1322e] dark:text-[#ffb3b0]",
-  success: "border-[#2FA36B]/40 bg-[#2FA36B]/10 text-[#1c6b45] dark:text-[#9be6bf]",
-  info: "border-[#0B1F1A]/15 bg-[#0B1F1A]/5 dark:border-[#F2E9D8]/15 dark:bg-[#F2E9D8]/5",
-  warning: "border-[#D9A441]/50 bg-[#D9A441]/15 text-[#6d4f10] dark:text-[#f0c97a]",
+  error: "border-ink/20 border-l-accent bg-accent/10 text-accent",
+  success: "border-ink/20 border-l-ok bg-ok/10 text-ok",
+  info: "border-ink/20 border-l-soft bg-ink/5 text-ink",
+  warning: "border-ink/20 border-l-warn bg-warn/10 text-warn",
 };
 
 export function Notice({
@@ -159,7 +154,7 @@ export function Notice({
   return (
     <div
       role={role ?? (tone === "error" ? "alert" : "status")}
-      className={cx("rounded-xl border px-3 py-2 text-sm", NOTICE_TONES[tone])}
+      className={cx("rounded-none border border-l-4 px-3 py-2 text-sm", NOTICE_TONES[tone])}
     >
       {children}
     </div>
@@ -168,7 +163,7 @@ export function Notice({
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#0B1F1A]/20 p-6 text-center text-sm opacity-70 dark:border-[#F2E9D8]/20">
+    <div className="border border-dashed border-ink/30 bg-card/50 p-6 text-center text-sm text-soft">
       {children}
     </div>
   );
@@ -176,7 +171,7 @@ export function EmptyState({ children }: { children: ReactNode }) {
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center gap-2 text-sm opacity-80">
+    <div role="status" className="flex items-center gap-2 text-sm text-soft">
       <span
         aria-hidden="true"
         className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
@@ -188,7 +183,7 @@ export function Spinner({ label }: { label?: string }) {
 
 /** Own simple skeleton block (no third-party code). */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden="true" className={cx("skeleton rounded-xl", className ?? "h-4 w-full")} />;
+  return <div aria-hidden="true" className={cx("skeleton", className ?? "h-4 w-full")} />;
 }
 
 /** Own simple toast, announced to screen readers. */
@@ -211,7 +206,7 @@ export function Toast({
       role="status"
       aria-live="polite"
       className={cx(
-        "toast-in fixed bottom-4 left-1/2 z-[60] w-[min(92vw,24rem)] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-lg backdrop-blur",
+        "toast-in fixed bottom-4 left-1/2 z-[70] w-[min(92vw,24rem)] -translate-x-1/2 border border-l-4 px-4 py-3 text-sm shadow-[5px_5px_0_var(--accent)]",
         NOTICE_TONES[tone],
       )}
     >
@@ -248,7 +243,7 @@ export function Tabs({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-[#0B1F1A]/10 bg-[#0B1F1A]/5 p-1 dark:border-[#F2E9D8]/10 dark:bg-[#F2E9D8]/5"
+      className="inline-flex max-w-full flex-wrap gap-1 border border-ink/30 bg-card p-1"
     >
       {tabs.map((tab) => {
         const isActive = tab.value === active;
@@ -260,10 +255,8 @@ export function Tabs({
             aria-selected={isActive}
             onClick={() => onChange(tab.value)}
             className={cx(
-              "min-h-9 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
-              isActive
-                ? "bg-[#0B1F1A] text-[#F2E9D8] dark:bg-[#D9A441] dark:text-[#0B1F1A]"
-                : "opacity-75 hover:opacity-100",
+              "min-h-9 rounded-none px-3 text-sm font-medium transition-colors duration-150",
+              isActive ? "bg-ink text-paper" : "text-soft hover:text-ink",
             )}
           >
             {tab.label}
@@ -318,15 +311,15 @@ export function Modal({
         type="button"
         aria-label="Fermer la fenêtre"
         onClick={onClose}
-        className="t-modal-backdrop absolute inset-0 cursor-default bg-black/50"
+        className="t-modal-backdrop absolute inset-0 cursor-default bg-ink/60"
       />
       <div
         className={cx(
-          "t-modal is-open relative max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-[#F2E9D8] p-5 text-[#0B1F1A] shadow-xl dark:bg-[#102a23] dark:text-[#F2E9D8] sm:rounded-2xl",
+          "t-modal is-open relative max-h-[90vh] w-full overflow-y-auto border-2 border-ink bg-paper p-5 text-ink shadow-[8px_8px_0_var(--accent)]",
           wide ? "max-w-4xl" : "max-w-xl",
         )}
       >
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-4 flex items-center justify-between gap-3 border-b border-ink pb-3">
           <h3 className="font-serif text-xl font-semibold">{title}</h3>
           <Button variant="ghost" onClick={onClose} aria-label="Fermer">
             ✕

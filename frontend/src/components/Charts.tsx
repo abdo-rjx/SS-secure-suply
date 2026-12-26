@@ -1,16 +1,16 @@
 import { useMemo } from "react";
 
 /**
- * Own simple SVG bar chart (no third-party code). It shows real data only:
- * the caller passes the counts, and an empty list shows an empty state.
- * Calm transitions (150-250 ms) and transform/opacity only.
+ * Own simple bar chart drawn like ledger lines (no third-party code).
+ * It shows real data only: the caller passes the counts, and an empty list
+ * shows an empty state. Calm transitions, transform/opacity only.
  */
 export interface ChartDatum {
   label: string;
   value: number;
 }
 
-const BAR_COLORS = ["#D9A441", "#2FA36B", "#D9534F", "#2F6FA3", "#8a7a5c", "#6b7f77"];
+const BAR_COLORS = ["var(--accent)", "var(--ok)", "var(--warn)", "var(--soft)"];
 
 export function BarChart({
   title,
@@ -25,13 +25,13 @@ export function BarChart({
   const max = useMemo(() => Math.max(1, ...data.map((d) => d.value)), [data]);
 
   return (
-    <figure className="rounded-2xl border border-[#0B1F1A]/10 bg-white/70 p-4 dark:border-[#F2E9D8]/10 dark:bg-white/5">
-      <figcaption className="mb-3 flex items-baseline justify-between gap-2">
+    <figure className="border border-ink/25 bg-card p-4">
+      <figcaption className="mb-3 flex items-baseline justify-between gap-2 border-b border-ink/20 pb-2">
         <span className="font-serif text-base font-semibold">{title}</span>
-        <span className="text-xs opacity-65">{total} au total</span>
+        <span className="font-mono text-[11px] text-soft">{total} au total</span>
       </figcaption>
       {total === 0 ? (
-        <p className="text-sm opacity-65">{emptyText}</p>
+        <p className="text-sm text-soft">{emptyText}</p>
       ) : (
         <ul className="space-y-2">
           {data.map((d, i) => {
@@ -39,13 +39,13 @@ export function BarChart({
             return (
               <li key={d.label} className="text-sm">
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="opacity-80">{d.label}</span>
+                  <span>{d.label}</span>
                   <span className="font-mono text-xs">{d.value}</span>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#0B1F1A]/10 dark:bg-[#F2E9D8]/10">
+                <div className="h-2 w-full overflow-hidden bg-ink/10">
                   <div
                     aria-hidden="true"
-                    className="h-full origin-left rounded-full transition-transform duration-200 ease-out motion-reduce:transition-none"
+                    className="h-full origin-left transition-transform duration-200 ease-out motion-reduce:transition-none"
                     style={{
                       backgroundColor: BAR_COLORS[i % BAR_COLORS.length],
                       transform: `scaleX(${pct / 100})`,
@@ -61,6 +61,7 @@ export function BarChart({
   );
 }
 
+/** A ledger entry for the dashboards: real number, serif figure, mono label. */
 export function StatCard({
   label,
   value,
@@ -71,10 +72,12 @@ export function StatCard({
   hint?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#0B1F1A]/10 bg-white/70 p-4 dark:border-[#F2E9D8]/10 dark:bg-white/5">
-      <p className="text-xs uppercase tracking-wider opacity-60">{label}</p>
-      <p className="mt-1 font-serif text-2xl font-semibold tabular-nums">{value}</p>
-      {hint ? <p className="mt-1 text-xs opacity-65">{hint}</p> : null}
+    <div className="border-l-2 border-accent py-1 pl-3">
+      <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-soft">{label}</p>
+      <p className="mt-0.5 font-serif text-3xl font-semibold leading-none tabular-nums">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-xs text-soft">{hint}</p> : null}
     </div>
   );
 }

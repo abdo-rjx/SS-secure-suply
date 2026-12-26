@@ -14,15 +14,15 @@ export function BrandMark() {
         src="/logo.svg"
         alt=""
         aria-hidden="true"
-        width={34}
-        height={34}
-        className="h-[34px] w-[34px] shrink-0"
+        width={30}
+        height={30}
+        className="h-[30px] w-[30px] shrink-0 sm:h-[34px] sm:w-[34px]"
       />
       <span className="flex flex-col leading-none">
-        <span className="font-serif text-[22px] font-semibold tracking-[-0.01em]">
+        <span className="font-serif text-[19px] font-semibold tracking-[-0.01em] sm:text-[22px]">
           Traçabilité
         </span>
-        <span className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.16em] opacity-65">
+        <span className="mt-1 hidden font-mono text-[8.5px] uppercase tracking-[0.16em] opacity-65 sm:block">
           Le carnet des coopératives
         </span>
       </span>
@@ -180,9 +180,10 @@ export function LoginPage({
   }, [onLoggedIn]);
 
   return (
-    <main className="rise-in mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 p-5 sm:p-8">
+      <a href="/" aria-label="Accueil" className="self-start"><BrandMark /></a>
       <div className="text-center">
-        <p className="mb-2 text-sm uppercase tracking-[0.2em] opacity-60">Registre vivant</p>
+        <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Espace acteur</p>
         <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
           Traçabilité de la coopérative au client
         </h1>
@@ -229,9 +230,9 @@ function StepProgress({ step }: { step: 1 | 2 }) {
               className={cx(
                 "inline-flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors duration-150",
                 done
-                  ? "border-[#2FA36B] bg-[#2FA36B] text-white"
+                  ? "border-ok bg-ok text-paper"
                   : active
-                    ? "border-[#D9A441] bg-[#D9A441]/20"
+                    ? "border-accent bg-accent/10"
                     : "border-current opacity-45",
               )}
             >
@@ -291,8 +292,9 @@ export function WalletLinkPage({
   }
 
   return (
-    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
       <div>
+        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
         <StepProgress step={1} />
         <h1 className="mt-2 font-serif text-3xl font-semibold">Lier votre portefeuille</h1>
         <p className="mt-2 text-sm opacity-75">
@@ -377,8 +379,9 @@ export function OnboardingPage({
   }
 
   return (
-    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
       <div>
+        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
         <StepProgress step={2} />
         <h1 className="mt-2 font-serif text-3xl font-semibold">S'identifier comme</h1>
         <p className="mt-2 text-sm opacity-75">
@@ -393,10 +396,10 @@ export function OnboardingPage({
               {ROLE_CHOICES.map((choice) => (
                 <label
                   key={choice.value}
-                  className={`cursor-pointer rounded-xl border p-3 text-sm transition ${
+                  className={`cursor-pointer  border p-3 text-sm transition ${
                     role === choice.value
-                      ? "border-[#D9A441] bg-[#D9A441]/15"
-                      : "border-[#0B1F1A]/15 dark:border-[#F2E9D8]/15"
+                      ? "border-accent bg-accent/10"
+                      : "border-ink/20 "
                   }`}
                 >
                   <input
@@ -452,9 +455,10 @@ export function StatusPage({
   const suspended = actor.status === "suspended";
 
   return (
-    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5">
+    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Statut du dossier</p>
+        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Statut du dossier</p>
         <h1 className="mt-1 font-serif text-3xl font-semibold">{actor.business_name}</h1>
       </div>
       <Card className="space-y-4">

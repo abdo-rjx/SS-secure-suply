@@ -149,7 +149,7 @@ test("admin approves the three actor requests through MetaMask", async () => {
 
   for (const name of names) {
     const card = page
-      .locator("div.rounded-2xl")
+      .locator("div[data-card]")
       .filter({ has: page.getByRole("heading", { name, exact: true }) })
       .filter({ has: page.getByRole("button", { name: /Approuver/ }) });
     await expect(card).toHaveCount(1);

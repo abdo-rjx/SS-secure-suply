@@ -37,20 +37,22 @@ no `dangerouslySetInnerHTML`, no `eval`, no browser storage. It keeps its own
 
 No API key, Pro plan or paid service was requested or used. No new dependency was added.
 
-## Real photos (redesign mockups, step 2)
+## Real photos (used in the app, redesign Direction A)
 
 Real photographs only. No AI-generated people. Licenses were checked on the source file pages
 (Wikimedia Commons API `extmetadata`: `LicenseShortName`, `Artist`).
+The files are copied to `docs/mockups/assets/` (mockups) and `frontend/public/photos/` (app); the app shows the
+credit under the photo and in the footer.
 
 | File | Subject | Author | License | Source |
 |---|---|---|---|---|
-| `docs/mockups/assets/coop-women-bw.jpg` | Two women of an argan cooperative cracking argan nuts (black and white) | Catalin Dordea | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Argan_Oil_Cooperative_01.jpg |
+| `frontend/public/photos/coop-women-bw.jpg` (aussi `docs/mockups/assets/coop-women-bw.jpg`) | Two women of an argan cooperative cracking argan nuts (black and white). **Used in the app** on the landing page. | Catalin Dordea | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Argan_Oil_Cooperative_01.jpg |
+| `frontend/public/photos/qr-exemple.png` | QR code of the fictional example bottle (generated locally with the `qrcode` package, not a photo). **Used in the app** on the landing product label. | own | project code | generated locally |
 | `docs/mockups/assets/coop-woman-color.jpg` | A woman of an argan cooperative with a basket of argan nuts (colour) | Catalin Dordea | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Argan_Oil_Cooperative_02.jpg |
-| `docs/mockups/assets/saffron-jar.jpg` | Saffron threads in a glass jar (reserve, not used in the two mockups) | ulleo | CC0 (https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Saffron_threads_in_a_glass_jar_(Viora_Saffron_packaging).jpg |
+| `docs/mockups/assets/saffron-jar.jpg` | Saffron threads in a glass jar (reserve, not used) | ulleo | CC0 (https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Saffron_threads_in_a_glass_jar_(Viora_Saffron_packaging).jpg |
 
-Changes: the files were copied from the Wikimedia thumbnail (1280 px wide), and the mockups crop them with CSS
-(`object-fit: cover`) and apply a black-and-white or blue duotone treatment. The adapted images stay under
-CC BY-SA 4.0. Credits are shown on the mockup pages and must stay visible on the site.
+Changes: the photo was copied from the Wikimedia thumbnail (1280 px wide) and is shown in the app with
+`object-fit: cover`; the adapted image stays under CC BY-SA 4.0. The credit line must stay visible.
 
 Photos checked and not used (visible commercial brand on the label):
 - Unsplash, "Argan oil product display with bottle, oil drop, and nuts", Ela De Pure, Unsplash License (https://unsplash.com/license), https://unsplash.com/photos/fBD9esMHVpo
@@ -71,10 +73,16 @@ The argan nut mark, the hand-drawn argan oil bottle, the carton and arrow sketch
 No third-party illustration or icon was copied. The QR codes in `docs/mockups/assets/qr-a.png` and
 `qr-b.png` were generated locally with the already installed `qrcode` package for the fictional example code.
 
-## Fonts in the mockups (not yet added to the app)
+## Fonts in the app (redesign Direction A)
 
 Loaded from Google Fonts, all SIL Open Font License 1.1:
-Newsreader, Work Sans, IBM Plex Mono, Caveat (direction A) and Archivo, Space Mono (direction B).
-The app currently keeps Fraunces and Inter (SIL OFL 1.1) as decided in `docs/DECISIONS.md`.
+Newsreader, Work Sans, IBM Plex Mono, Caveat (`frontend/index.html`). The mockup direction B fonts
+(Archivo, Space Mono) are not loaded in the app. Fraunces and Inter are no longer loaded.
+
+## Own illustrations in the app (redesign Direction A)
+
+`frontend/src/pages/Landing.tsx` contains the bottle sketch (`BottleSketch`), the scribble arrow
+(`ScribbleArrow`) and the product label drawn in JSX/CSS; the QR image inside the label is
+`frontend/public/photos/qr-exemple.png`. All are original to this project.
 
 No API key, Pro plan or paid service was requested or used. No new dependency was added for the mockups.

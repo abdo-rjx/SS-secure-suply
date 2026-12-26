@@ -179,7 +179,7 @@ function AdminRequestCard({
       </div>
 
       {showReject ? (
-        <div className="space-y-2 rounded-xl border border-[#0B1F1A]/15 p-3 dark:border-[#F2E9D8]/15">
+        <div className="space-y-2 border border-ink/20 p-3">
           <Field label="Motif du refus (optionnel)">
             <Input
               value={reason}
@@ -243,9 +243,9 @@ export function AdminDashboard({ me }: { me: MeResponse }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Administration</p>
-        <h1 className="font-serif text-3xl font-semibold">Demandes et contrat</h1>
-        <p className="mt-1 text-sm opacity-75">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Administration</p>
+        <h1 className="mt-1 font-serif text-[2.1rem] font-semibold leading-tight tracking-[-0.015em] sm:text-4xl">Demandes et contrat</h1>
+        <p className="mt-1 text-sm text-soft">
           Connecté comme {me.user.email}. L'approbation, la suspension et la réactivation
           exigent une transaction signée dans votre MetaMask (propriétaire du contrat).
         </p>

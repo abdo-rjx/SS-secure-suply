@@ -33,11 +33,11 @@ export function CustomerSpace({
   return (
     <div className="rise-in space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Espace client</p>
-        <h1 className="font-serif text-3xl font-semibold">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Espace client</p>
+        <h1 className="mt-1 font-serif text-[2.1rem] font-semibold leading-tight tracking-[-0.015em] sm:text-4xl">
           Bonjour {me.user.name ?? me.user.email}
         </h1>
-        <p className="mt-1 text-sm opacity-75">
+        <p className="mt-1 text-sm text-soft">
           Retrouvez ici les produits que vous avez enregistrés après vérification.
         </p>
       </div>
@@ -48,7 +48,7 @@ export function CustomerSpace({
         </SectionTitle>
         <a
           href="/verifier"
-          className="inline-flex min-h-10 items-center justify-center rounded-xl bg-[#0B1F1A] px-4 py-2 text-sm font-medium text-[#F2E9D8] hover:bg-[#14352c] dark:bg-[#D9A441] dark:text-[#0B1F1A]"
+          className="inline-flex min-h-10 items-center justify-center border-2 border-ink bg-ink px-4 py-2 text-sm font-medium text-paper"
         >
           Ouvrir la page de vérification
         </a>
@@ -77,7 +77,7 @@ export function CustomerSpace({
             {items.map((item) => (
               <li
                 key={item.id}
-                className="rounded-xl border border-[#0B1F1A]/10 bg-white/60 p-3 text-sm dark:border-[#F2E9D8]/10 dark:bg-white/5"
+                className="border border-ink/15 bg-card p-3 text-sm"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium">

@@ -102,7 +102,7 @@ function UnitRow({
   const hasOffer = unit.offeredTo !== ZERO;
 
   return (
-    <li className="space-y-2 rounded-xl border border-[#0B1F1A]/10 p-3 text-sm dark:border-[#F2E9D8]/10">
+    <li className="space-y-2 border border-ink/15 p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xs" title={unit.hash}>
           {shortHex(unit.hash, 8)}
@@ -290,9 +290,9 @@ export function SellerDashboard({ me }: { me: MeResponse }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Tableau de bord vendeur</p>
-        <h1 className="font-serif text-3xl font-semibold">{actor.business_name}</h1>
-        <p className="mt-1 text-sm opacity-75">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Tableau de bord vendeur</p>
+        <h1 className="mt-1 font-serif text-[2.1rem] font-semibold leading-tight tracking-[-0.015em] sm:text-4xl">{actor.business_name}</h1>
+        <p className="mt-1 text-sm text-soft">
           {actor.public_id} · Portefeuille {shortHex(myAddress)}
         </p>
       </div>
@@ -461,7 +461,7 @@ export function SellerDashboard({ me }: { me: MeResponse }) {
               {offeredUnits.map(({ unit, carton }) => (
                 <li
                   key={unit.hash}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0B1F1A]/10 p-3 text-sm dark:border-[#F2E9D8]/10"
+                  className="flex flex-wrap items-center justify-between gap-3 border border-ink/15 p-3 text-sm"
                 >
                   <span>
                     <span className="block font-mono text-xs">{shortHex(unit.hash, 8)}</span>

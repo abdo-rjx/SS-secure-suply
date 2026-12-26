@@ -15,7 +15,7 @@ export function OrderStepper({ order }: { order: OrderView }) {
   const stopped = order.state === 6 || order.state === 7;
   return (
     <div>
-      <ol className="flex gap-1 overflow-x-auto pb-1" aria-label="Étapes de l'ordre">
+      <ol className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-7" aria-label="Étapes de l'ordre">
         {STEPS.map((label, index) => {
           const done = !disputed && !stopped && (order.state === 5 ? true : index < current);
           const active = !disputed && !stopped && index === current && order.state !== 5;
@@ -23,12 +23,12 @@ export function OrderStepper({ order }: { order: OrderView }) {
             <li
               key={label}
               aria-current={active ? "step" : undefined}
-              className={`min-w-20 flex-1 rounded-lg border px-2 py-1.5 text-center text-[11px] transition-colors duration-200 ${
+              className={` flex-1 border px-2 py-1.5 text-center text-[11px] transition-colors duration-200 ${
                 active
-                  ? "border-[#D9A441] bg-[#D9A441]/20 font-semibold"
+                  ? "border-accent bg-accent/10 font-semibold"
                   : done
-                    ? "border-[#2FA36B]/40 bg-[#2FA36B]/10"
-                    : "border-[#0B1F1A]/10 opacity-55 dark:border-[#F2E9D8]/10"
+                    ? "border-ok/50 bg-ok/10"
+                    : "border-ink/15 opacity-55 "
               }`}
             >
               {done ? "✓ " : ""}
@@ -144,7 +144,7 @@ export function ReportProblemForm({
     );
   }
   return (
-    <div className="space-y-2 rounded-xl border border-[#D9534F]/30 p-3">
+    <div className="space-y-2 border border-accent/50 p-3">
       <p className="text-sm font-medium">Signaler un problème sur l'ordre #{order.id.toString()}</p>
       <Input
         value={reason}
@@ -182,7 +182,7 @@ export function OrderCard({
   return (
     <Card className="space-y-3">
       <OrderHeader order={order} actors={actors} data={data} />
-      {children ? <div className="space-y-3 border-t border-[#0B1F1A]/10 pt-3 dark:border-[#F2E9D8]/10">{children}</div> : null}
+      {children ? <div className="space-y-3 border-t border-ink/15 pt-3">{children}</div> : null}
     </Card>
   );
 }
@@ -229,10 +229,10 @@ export function SenderOrderActions({
                 return (
                   <label
                     key={key}
-                    className={`flex cursor-pointer items-start gap-2 rounded-xl border p-2 text-sm ${
+                    className={`flex cursor-pointer items-start gap-2  border p-2 text-sm ${
                       checked
-                        ? "border-[#D9A441] bg-[#D9A441]/15"
-                        : "border-[#0B1F1A]/15 dark:border-[#F2E9D8]/15"
+                        ? "border-accent bg-accent/10"
+                        : "border-ink/20 "
                     }`}
                   >
                     <input

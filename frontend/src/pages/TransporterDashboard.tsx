@@ -45,7 +45,7 @@ function AddStepForm({
 
   return (
     <form
-      className="space-y-3 rounded-xl border border-[#0B1F1A]/15 p-3 dark:border-[#F2E9D8]/15"
+      className="space-y-3 border border-ink/20 p-3"
       onSubmit={submit}
     >
       <p className="text-sm font-medium">Ajouter une étape logistique</p>
@@ -134,9 +134,9 @@ export function TransporterDashboard({ me }: { me: MeResponse }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Tableau de bord transporteur</p>
-        <h1 className="font-serif text-3xl font-semibold">{actor.business_name}</h1>
-        <p className="mt-1 text-sm opacity-75">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Tableau de bord transporteur</p>
+        <h1 className="mt-1 font-serif text-[2.1rem] font-semibold leading-tight tracking-[-0.015em] sm:text-4xl">{actor.business_name}</h1>
+        <p className="mt-1 text-sm text-soft">
           {actor.public_id} · Portefeuille {shortHex(myAddress)}
         </p>
       </div>

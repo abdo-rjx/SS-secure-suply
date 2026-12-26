@@ -265,9 +265,9 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm uppercase tracking-[0.2em] opacity-60">Tableau de bord coopérative</p>
-        <h1 className="font-serif text-3xl font-semibold">{actor.business_name}</h1>
-        <p className="mt-1 text-sm opacity-75">
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Tableau de bord coopérative</p>
+        <h1 className="mt-1 font-serif text-[2.1rem] font-semibold leading-tight tracking-[-0.015em] sm:text-4xl">{actor.business_name}</h1>
+        <p className="mt-1 text-sm text-soft">
           {actor.public_id} · Portefeuille {shortHex(myAddress)}
         </p>
       </div>
@@ -371,7 +371,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                 {products.map((p) => (
                   <li
                     key={p.id}
-                    className="rounded-xl border border-[#0B1F1A]/10 p-3 text-sm dark:border-[#F2E9D8]/10"
+                    className="border border-ink/15 p-3 text-sm"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-medium">{p.name}</span>
@@ -459,7 +459,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                 {generatedCodes.map((code, index) => (
                   <li
                     key={code}
-                    className="print-label rounded-lg border border-[#0B1F1A]/15 bg-white/70 p-3 text-center"
+                    className="print-label border border-ink/20 bg-card p-3 text-center"
                   >
                     {qrImages[index] ? (
                       <img
@@ -587,7 +587,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                   {reports.map((r) => (
                     <li
                       key={r.id}
-                      className="rounded-xl border border-[#D9534F]/30 bg-[#D9534F]/5 p-3"
+                      className="border border-accent/50 bg-accent/10 p-3"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">
@@ -617,7 +617,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                   {alerts.map((a) => (
                     <li
                       key={a.id}
-                      className="rounded-xl border border-[#D9A441]/40 bg-[#D9A441]/10 p-3"
+                      className="border border-accent/50 bg-accent/10 p-3"
                     >
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <span className="font-medium">

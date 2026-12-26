@@ -117,5 +117,26 @@ Maquettes : `docs/mockups/b-landing.png` · `docs/mockups/b-verify.png`
 
 ## Décision
 
-En attente du choix de l'utilisateur (A ou B, ou un mélange des deux). Rien n'est appliqué à l'application
-avant cette réponse. `docs/PROGRESS.md` sera mis à jour à l'étape 3.
+**Direction A « Le carnet » est choisie et appliquée à toute l'application** (étape 4 de la refonte).
+Raison : c'est la direction qui raconte le mieux une coopérative humaine, elle marque fortement le résultat
+de vérification (tampon rond lisible en une seconde) et elle tient sur 360 px sans surcharge.
+
+- Jetons Tailwind v4 (`@theme inline`) dans `frontend/src/index.css` : `paper`, `paper2`, `card`, `ink`,
+  `soft`, `accent`, `ok`, `warn`, avec un mode sombre (`html.dark`) par variables CSS.
+- Polices chargées dans `frontend/index.html` : Newsreader, Work Sans, IBM Plex Mono, Caveat (Google Fonts, OFL).
+  Fraunces et Inter ne sont plus chargées.
+- `Landing.tsx` : en-tête de carnet, histoire d'une bouteille d'huile d'argan marquée **Exemple**, photo réelle
+  encadrée et créditée, tampon « Exemple », bouteille et flèche dessinées (SVG maison), bande « Le registre en
+  direct » (vrais chiffres), parcours 01–04, étiquette produit avec QR d'exemple, note honnête, CTA.
+  Lenis, le carton animé, le halo et les apparitions `Reveal` ne sont plus utilisés sur la page d'accueil.
+- `VerificationPage.tsx` : grand tampon rond `role="img"` (aria-label « Résultat : … »), libellés français
+  inchangés, historique en frise, enregistrement et signalement conservés.
+- `ui.tsx`, `Charts.tsx`, `App.tsx`, `Auth.tsx`, tableaux de bord, `OrderParts.tsx`, `CustomerSpace.tsx`,
+  `wallet-ui.tsx`, `action.tsx` : couleurs en jetons (plus de valeurs hexadécimales en dur), coins carrés,
+  en-tête à double filet, titres Newsreader.
+- Photos : `frontend/public/photos/coop-women-bw.jpg` et `qr-exemple.png` (copiées depuis `docs/mockups/assets/`),
+  créditées à l'écran et dans `docs/CREDITS.md`.
+- Contrôle : 72 captures régénérées (360/1440, clair/sombre) et regardées ; deux défauts corrigés :
+  la bouteille dessinée recouvrait la légende de la photo (légende décalée) et la frise des étapes de commande
+  débordait sur 360 px (grille 2 colonnes sur mobile). `scripts/e2e-ui.sh` : 9 tests réussis, aucune alerte de
+  débordement.

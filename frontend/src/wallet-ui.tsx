@@ -262,7 +262,7 @@ export function ConnectWallet({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {status === "connected" ? (
           <>
-            <span className="rounded-full bg-[#0B1F1A]/10 px-3 py-1 font-mono text-xs dark:bg-[#F2E9D8]/15">
+            <span className="rounded-full bg-ink/10 px-3 py-1 font-mono text-xs dark:bg-paper">
               {shortHex(address ?? "")}
             </span>
             {wrongChain ? (
