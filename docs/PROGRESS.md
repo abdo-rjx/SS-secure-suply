@@ -113,6 +113,10 @@ Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting fo
 - All tests after the changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes (Vite chunk-size warning only); `scripts/e2e-anvil.sh` E2E PASSED (18 chain events = 18 rows); `scripts/e2e-ui.sh` 9 Playwright tests passed.
 - Not done: real Google sign-in and real MetaMask extension are still to test by hand (guide written for this); no deployment.
 
+## Results file (automated proof) — DONE
+- `GOOGLE_CLIENT_ID` was empty in `.env`, so no manual run and no login bypass. All automated tests were rerun and passed: `forge test` 193, `cargo test` 46, `npm run build`, `scripts/e2e-anvil.sh` E2E PASSED (18 = 18), `scripts/e2e-ui.sh` 9 Playwright tests passed (1.1 min, 72 screenshots regenerated).
+- `docs/RESULTS.md` (French): test results, the 5 required features with proof each, 24 main screenshots copied to `docs/images/` (committed, unlike gitignored `docs/screenshots/`). Clearly states real Google login, real MetaMask and real camera were not tested by hand.
+
 ## Next task
 - Wait for the user's manual test and feedback. Sepolia deployment only after explicit OK.
 - How to test Phase 5 by hand:
