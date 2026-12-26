@@ -113,6 +113,10 @@ Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting fo
 - All tests after the changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes (Vite chunk-size warning only); `scripts/e2e-anvil.sh` E2E PASSED (18 chain events = 18 rows); `scripts/e2e-ui.sh` 9 Playwright tests passed.
 - Not done: real Google sign-in and real MetaMask extension are still to test by hand (guide written for this); no deployment.
 
+## Logo and README — DONE (redesign step 2)
+- Original SVG logo `frontend/public/logo.svg` (argan nut, ink, saffron accent); used in `BrandMark`, favicon and README; credited in `docs/CREDITS.md`.
+- `README.md` rewritten in French with Mermaid diagrams that match the real code: architecture, carton journey sequence with the exact contract function names, order state machine, and database ER diagram from the migrations. Test counts updated.
+
 ## Security attacker review — DONE (redesign step 3)
 - Baseline before changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes.
 - Re-read `Traceability.sol`, `admin_tx.rs`, auth (Google/session), wallet linking, verification, indexer, reports and chain client as an attacker; findings and what was not fixed are in `docs/SECURITY.md` (section "Attacker review").

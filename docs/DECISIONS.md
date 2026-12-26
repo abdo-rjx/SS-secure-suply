@@ -19,6 +19,10 @@ Format: choice — reason — exact version.
 - Screenshots — `frontend/e2e/helpers.ts` `capture()` saves 360/1440 light/dark PNG to `docs/screenshots/` (gitignored) and records horizontal overflow or clipped header children as layout issues; the suite fails if any layout issue is found. The carton modal is captured as a viewport screenshot, other pages full page, after scrolling to top.
 - Bugs found by the tests/screenshots and fixed: verifier `hashchange` handling for same-page QR fragment navigation; camera refusal message for plain-string errors from `html5-qrcode`; empty `GOOGLE_JWKS_URL` fallback; 360 px header wrapping/clipping on landing and dashboards; raw English role/status labels on the status page and cooperative footer. No new feature added.
 
+## Logo and French README (redesign step 2)
+- `frontend/public/logo.svg`: original SVG logo (argan nut, ink circle, saffron accent, paper background, own wobble filter). Used by `BrandMark` (`frontend/src/pages/Auth.tsx`), as favicon and in `README.md`. No new dependency.
+- `README.md` rewritten in French with Mermaid diagrams that match the code: architecture (`frontend`, `backend`, `PostgreSQL`, `Anvil`, Google), order/unit sequence with the exact contract functions, order state machine, and ER diagram of the real migrations. Counts updated (195 Foundry, 50 backend, 9 Playwright).
+
 ## Security attacker review (redesign step 3)
 - Verification history query (`backend/src/verify.rs`): carton-level events are selected with `carton_id = $2 AND code_hash = zero`, unit-level events with `code_hash = $1`. Reason: every unit event also carries its carton id, so matching on `carton_id` alone showed a sibling unit's `UNIT_SOLD` in the history of an unsold unit. Test `verify_history_keeps_carton_events_and_only_own_unit_events`.
 - `POST /api/reports` rate limit (`backend/src/app.rs`): public reports use the same per-IP limiter as `POST /api/verify`, separate `reports:` bucket, same `VERIFY_RATE_LIMIT` value (default 30 per 60 s). Reason: public write + two chain reads per call; `rate_limited` 429 over the limit. Test `public_reports_are_rate_limited`.

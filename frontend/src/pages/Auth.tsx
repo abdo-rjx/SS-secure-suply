@@ -9,13 +9,24 @@ import { useConnection, useSignMessage } from "wagmi";
 
 export function BrandMark() {
   return (
-    <div className="flex items-center gap-2">
-      <span
+    <span className="inline-flex items-center gap-2">
+      <img
+        src="/logo.svg"
+        alt=""
         aria-hidden="true"
-        className="inline-block h-3 w-3 rounded-full bg-[#D9A441] shadow-[0_0_0_4px_rgba(217,164,65,0.2)]"
+        width={34}
+        height={34}
+        className="h-[34px] w-[34px] shrink-0"
       />
-      <span className="font-serif text-lg font-semibold tracking-wide">Traçabilité</span>
-    </div>
+      <span className="flex flex-col leading-none">
+        <span className="font-serif text-[22px] font-semibold tracking-[-0.01em]">
+          Traçabilité
+        </span>
+        <span className="mt-1 font-mono text-[8.5px] uppercase tracking-[0.16em] opacity-65">
+          Le carnet des coopératives
+        </span>
+      </span>
+    </span>
   );
 }
 

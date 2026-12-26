@@ -56,6 +56,14 @@ Photos checked and not used (visible commercial brand on the label):
 - Unsplash, "Argan oil product display with bottle, oil drop, and nuts", Ela De Pure, Unsplash License (https://unsplash.com/license), https://unsplash.com/photos/fBD9esMHVpo
 - Pexels, "Boxes of Argan Oil", Kader D. Kahraman, Pexels License (https://www.pexels.com/license/), https://www.pexels.com/photo/boxes-of-argan-oil-17312557
 
+## Own logo (step 2)
+
+`frontend/public/logo.svg` is an original SVG drawn for this project: an argan nut in an ink
+circle (paper background, ink outline, saffron-red accent) with a small wobble filter. It
+reuses the hand-drawn mark style of the `docs/mockups/` illustrations; no third-party logo,
+icon or font outline was copied. It is used in the header brand mark, as the page favicon,
+and at the top of `README.md`.
+
 ## Own illustrations (redesign mockups, step 2)
 
 The argan nut mark, the hand-drawn argan oil bottle, the carton and arrow sketch and the route line in
