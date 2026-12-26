@@ -20,5 +20,8 @@ frontend/playwright-report/
 # generated E2E screenshots
 docs/screenshots/
 
+# local dev data (database, chain state, logs) from scripts/dev.sh
+.dev/
+
 # os / editors
 .DS_Store

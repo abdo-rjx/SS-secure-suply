@@ -16,78 +16,32 @@ for design credits and `docs/DEPLOY_SEPOLIA.md` for the (not executed) Sepolia s
 - Node 22 and npm 10
 - PostgreSQL 18
 
-## 1. Install dependencies
+## 1. Quick start (local development)
 
 ```bash
-cd contracts && forge build && cd ..
-cd backend && cargo build && cd ..
-cd frontend && npm ci && cd ..
+cp .env.example .env   # fill only GOOGLE_CLIENT_ID and ADMIN_EMAIL
+bash scripts/dev.sh
 ```
 
-## 2. Environment
-
-Copy `.env.example` to `.env` and fill the values (never commit `.env`).
-For local HTTP development on localhost also set `COOKIE_SECURE=false`.
-
-## 3. Database
-
-Create the database (the backend applies migrations on start):
-
-```bash
-createdb -h 127.0.0.1 -U postgres traceability
-```
-
-If you do not know your PostgreSQL password, use a temporary local cluster:
-
-```bash
-initdb -D /tmp/trace-pg -U postgres --auth=trust -E UTF8
-pg_ctl -D /tmp/trace-pg -o "-p 55432 -k /tmp -h 127.0.0.1" -l /tmp/trace-pg.log start
-createdb -h 127.0.0.1 -p 55432 -U postgres traceability
-export DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability
-```
-
-## 4. Local chain, contract, seed
-
-```bash
-export PATH="$HOME/.foundry/bin:$PATH"
-# Terminal A: local chain (default port 8545)
-anvil
-
-# Terminal B: deploy with the Anvil account 0 (contract owner / admin)
-cd contracts
-forge create src/Traceability.sol:Traceability \
-  --rpc-url http://127.0.0.1:8545 \
-  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
-  --broadcast \
-  --constructor-args 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-# Copy the "Deployed to" address into CONTRACT_ADDRESS and VITE_CONTRACT_ADDRESS.
-```
-
-Start the backend (migrations + indexer) in Terminal C:
-
-```bash
-cd backend
-DATABASE_URL=... GOOGLE_CLIENT_ID=... ADMIN_EMAIL=... \
-  CONTRACT_ADDRESS=0x... SITE_URL=http://localhost:5173 \
-  cargo run
-```
-
-Seed test actors and a product sheet (optional but useful):
-
-```bash
-export DATABASE_URL=... CONTRACT_ADDRESS=0x...
-bash scripts/seed.sh
-```
-
-Start the frontend in Terminal D:
-
-```bash
-cd frontend
-npm run dev
-```
+`scripts/dev.sh` checks the tools and `.env`, starts PostgreSQL (local cluster in
+`.dev/pgdata`), starts Anvil (state in `.dev/anvil-state.json`), deploys the contract
+at the first start, writes the contract address for backend and frontend, starts both,
+and stops everything cleanly on `Ctrl+C`. Data (database, chain, contract) is kept
+between restarts. `bash scripts/reset.sh` starts from zero and asks for confirmation.
 
 Open http://localhost:5173. `/` shows the landing page, `/verifier` is the public
 verification page, "Espace acteur" opens the Google login.
+
+The manual test steps (accounts, clicks, expected results) are in
+`docs/TEST_GUIDE.md` (French).
+
+Advanced/manual runs (without `dev.sh`): install dependencies with
+`cd contracts && forge build`, `cd backend && cargo build`, `cd frontend && npm ci`.
+The backend reads `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `ADMIN_EMAIL`, `APP_ENV`,
+`RPC_URL`, `CHAIN_ID`, `CONTRACT_ADDRESS`, `SITE_URL`, `PORT`, `COOKIE_SECURE=false`;
+the frontend reads `VITE_API_URL`, `VITE_RPC_URL`, `VITE_CHAIN_ID`,
+`VITE_CONTRACT_ADDRESS`, `VITE_GOOGLE_CLIENT_ID`, `VITE_SITE_URL`. The full production
+value list is in `docs/DEPLOY_SEPOLIA.md`.
 
 ## 5. Seed and demo scripts (test accounts)
 
@@ -160,6 +114,6 @@ contracts/  Solidity contract (Traceability.sol), Foundry tests, shared hash vec
 backend/    Axum API, SQLx migrations, Google auth, wallet linking, indexer, verifier
 frontend/   React app: landing, verifier, login/onboarding, admin and role dashboards
 docs/       SPEC, PROGRESS, DECISIONS, SECURITY, CREDITS, DEPLOY_SEPOLIA, screenshots/
-scripts/    seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh
+scripts/    dev.sh, reset.sh, seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh
 frontend/e2e/  Playwright tests, test wallet helper, fake GIS script, test JWKS server
 ```

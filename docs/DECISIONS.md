@@ -2,6 +2,14 @@
 
 Format: choice — reason — exact version.
 
+## Easy local start and manual test (after Phase 7)
+- `scripts/dev.sh` — one command for local development: checks tools (`forge`, `anvil`, `cast`, `cargo`, `node`, `npm`, `psql`, `initdb`, `pg_ctl`, `createdb`, `curl`) and `.env`, starts PostgreSQL, Anvil, deploys/reuses the contract, starts backend and frontend. Bash + existing tools only, no new dependency, no Python.
+- `.env` only needs `GOOGLE_CLIENT_ID` and `ADMIN_EMAIL`; `dev.sh` sets `DATABASE_URL`, `APP_ENV=development`, `COOKIE_SECURE=false`, `CONTRACT_ADDRESS`, `SITE_URL`, `VITE_*` itself. `.env.example` reduced to those two values plus optional port overrides.
+- Persistent local state in `.dev/` (gitignored): PostgreSQL cluster `.dev/pgdata` (port 55432, unix socket in `/tmp` because the project path makes the socket path exceed 107 bytes), Anvil state `.dev/anvil-state.json` via `anvil --state` (keeps blocks, balances and contract), deployed address `.dev/contract-address` (reused when code exists at that address), logs `.dev/logs/`.
+- `scripts/reset.sh` asks for confirmation (`yes`), stops recorded services and PostgreSQL, then deletes `.dev/`. Any other answer cancels without deleting.
+- Contract address is passed to the backend as `CONTRACT_ADDRESS` and to the frontend as `VITE_CONTRACT_ADDRESS`; also saved in `.dev/contract-address`.
+- `docs/TEST_GUIDE.md` (French) lists the manual test steps with accounts, clicks and expected results.
+
 ## Browser E2E tests (after Phase 7)
 - Playwright — browser E2E harness — `@playwright/test` 1.66.1 (dev dependency, exact version, lock file committed); Chromium 161.0.8219.4 installed locally with `npx playwright install chromium`. Reason: the user asked for real browser tests against Anvil and a test database, with screenshots at 360 px and desktop in light and dark.
 - Production guard — new backend env `APP_ENV`. Fail closed: an unset or empty `APP_ENV` is treated as `production` (`resolve_app_env` in `backend/src/config.rs`). Production mode refuses any `GOOGLE_JWKS_URL` other than the default Google certs URL (`validate_jwks_url`). Reason: the test JWKS must never be accepted in production, even if the deployment forgets APP_ENV. `.env.example` and local dev set `APP_ENV=development`; `APP_ENV=test` is used by the E2E script. Empty `GOOGLE_JWKS_URL` falls back to the default Google URL. Test `unset_or_empty_app_env_fails_closed_as_production` covers unset/empty APP_ENV.

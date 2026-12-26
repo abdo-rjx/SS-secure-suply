@@ -100,6 +100,19 @@ Phase 7 — DONE. Browser E2E tests (Playwright) added after Phase 7. Waiting fo
   5. French labels: Status page showed raw role/status (`cooperative`, `approved`) and the cooperative footer showed `Statut : approved`; now French labels.
 - Frontend lazy vendor note: no production code test hooks; test-only fixtures stay in `frontend/e2e/`.
 
+## Easy local start and manual test — DONE
+- `scripts/dev.sh`: one command for local development. Checks tools (`forge`, `anvil`, `cast`, `cargo`, `node`, `npm`, `psql`, `initdb`, `pg_ctl`, `createdb`, `curl`) and `.env`, with a clear message for each missing tool or value. Starts PostgreSQL (local cluster `.dev/pgdata`, port 55432, socket in `/tmp` because the project path makes the socket path longer than 107 bytes), starts Anvil with `--state .dev/anvil-state.json`, deploys the contract at the first start and reuses it later (`.dev/contract-address`, checked with `cast code`), builds and starts the backend and frontend with the contract address passed as `CONTRACT_ADDRESS` and `VITE_CONTRACT_ADDRESS`, prints the URLs. `Ctrl+C` stops frontend, backend, Anvil (state dumped) and PostgreSQL cleanly.
+- State kept between restarts: PostgreSQL data, Anvil blocks/balances/contract, deployed address, logs in `.dev/` (gitignored). `scripts/reset.sh` asks for confirmation (`yes`; any other answer cancels), stops recorded services and deletes `.dev/`.
+- `.env.example` now needs only `GOOGLE_CLIENT_ID` and `ADMIN_EMAIL`; optional port overrides (`RPC_PORT`, `API_PORT`, `WEB_PORT`, `PG_PORT`). `dev.sh` sets `APP_ENV=development`, `COOKIE_SECURE=false`, `DATABASE_URL`, `SITE_URL`, `VITE_*`.
+- `docs/TEST_GUIDE.md` (French): preparation (Google OAuth client, 4 Google accounts, MetaMask Anvil accounts, `.env`), start/stop/reset, the full manual journey with account, clicks and expected results, refusal cases, persistence.
+- Run tests of the scripts:
+  - Missing `.env`, empty `GOOGLE_CLIENT_ID`, empty `ADMIN_EMAIL`, missing tools: each prints its clear error and exits 1.
+  - Fresh start (no `.dev`): created cluster and database, Anvil, deployed at `0x5FbDB2315678afecb367f032d93F642f64180aa3`, backend health OK, frontend 200, Vite served `VITE_CONTRACT_ADDRESS` = the deployed address, `POST /api/verify` with a fake code returned `UNKNOWN`. Inserted a marker row in PostgreSQL and sent 1 ETH on chain, then sent SIGINT to the process group: all processes stopped, ports free, `anvil-state.json` written, PostgreSQL stopped.
+  - Restart: PostgreSQL reused, Anvil resumed at block 2 with the 1 ETH balance, contract reused (`Reusing deployed contract ...`), DB marker still present, health OK, SIGINT stopped everything cleanly without error.
+  - `reset.sh`: `no` cancelled (`.dev` kept), `yes` stopped services and deleted `.dev`.
+- All tests after the changes: `forge test` 193 passed, 0 failed; `cargo test` 46 passed (11 unit + 17 api + 9 phase3 + 4 phase4 + 5 phase5); `npm run build` passes (Vite chunk-size warning only); `scripts/e2e-anvil.sh` E2E PASSED (18 chain events = 18 rows); `scripts/e2e-ui.sh` 9 Playwright tests passed.
+- Not done: real Google sign-in and real MetaMask extension are still to test by hand (guide written for this); no deployment.
+
 ## Next task
 - Wait for the user's manual test and feedback. Sepolia deployment only after explicit OK.
 - How to test Phase 5 by hand:
