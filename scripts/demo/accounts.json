@@ -1,0 +1,15 @@
+[
+  { "key": "admin", "email": "admin@demo.test", "name": "Admin démo", "role": "admin", "roleLabel": "Administrateur", "index": 0 },
+  { "key": "coop1", "email": "coop1@demo.test", "name": "Coopérative Argan démo", "role": "cooperative", "roleLabel": "Coopérative", "index": 1, "origin": "Essaouira" },
+  { "key": "coop2", "email": "coop2@demo.test", "name": "Coopérative Safran démo", "role": "cooperative", "roleLabel": "Coopérative", "index": 4, "origin": "Taliouine" },
+  { "key": "coop3", "email": "coop3@demo.test", "name": "Coopérative Miel démo", "role": "cooperative", "roleLabel": "Coopérative", "index": 5, "origin": "Ifrane" },
+  { "key": "trn1", "email": "trn1@demo.test", "name": "Transport Atlas démo", "role": "transporter", "roleLabel": "Transporteur", "index": 2 },
+  { "key": "trn2", "email": "trn2@demo.test", "name": "Transport Rapide démo", "role": "transporter", "roleLabel": "Transporteur", "index": 6 },
+  { "key": "sel1", "email": "sel1@demo.test", "name": "Boutique Argan démo", "role": "seller", "roleLabel": "Vendeur", "index": 3 },
+  { "key": "sel2", "email": "sel2@demo.test", "name": "Boutique Épices démo", "role": "seller", "roleLabel": "Vendeur", "index": 7 },
+  { "key": "sel3", "email": "sel3@demo.test", "name": "Boutique Miel démo", "role": "seller", "roleLabel": "Vendeur", "index": 8 },
+  { "key": "selSuspended", "email": "sel-suspendu@demo.test", "name": "Boutique suspendue démo", "role": "seller", "roleLabel": "Vendeur (suspendu)", "index": 12 },
+  { "key": "cust1", "email": "client1@demo.test", "name": "Client Un démo", "role": "customer", "roleLabel": "Client", "index": 9 },
+  { "key": "cust2", "email": "client2@demo.test", "name": "Client Deux démo", "role": "customer", "roleLabel": "Client", "index": 10 },
+  { "key": "pendingCoop", "email": "coop-en-attente@demo.test", "name": "Coopérative en attente démo", "role": "cooperative", "roleLabel": "Coopérative (en attente)", "index": 11 }
+]

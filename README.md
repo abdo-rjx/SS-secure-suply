@@ -338,6 +338,29 @@ DATABASE_URL=postgres://postgres@127.0.0.1:55432/trace_ui bash scripts/e2e-ui.sh
   Les captures (360 px et bureau, clair et sombre) sont écrites dans `docs/screenshots/`
   (ignoré par git). Les captures de référence sont dans `docs/images/`.
 
+- `scripts/demo-mode.sh` lance un **MODE DÉMO** local complet, sans Google Client ID et sans
+  MetaMask : base PostgreSQL, Anvil, contrat, JWKS de test, signeur de jetons local
+  (127.0.0.1 seulement), backend inchangé et frontend avec panneau « Démo ». Tout est stocké
+  dans `.demo/` (ports 5174, 8081, 8546, 55433) ; `.dev/` et `.env` ne sont pas touchés.
+  Le seed crée 13 comptes `@demo.test` et des données fictives par la vraie API et de vraies
+  transactions, puis écrit `.demo/CODES.html` (codes, QR, résultat attendu).
+  Refus si `APP_ENV=production` ou si l'identifiant de chaîne n'est pas 31337.
+
+```bash
+bash scripts/demo-mode.sh            # démarre et remplit les données
+bash scripts/demo-mode.sh --reset    # repart de zéro
+```
+
+  Guide pas à pas (10 minutes, en français) : [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+  Parcours guidé automatisé (optionnel, sur un mode démo frais) :
+
+```bash
+cd frontend && E2E_DEMO_URL=http://localhost:5174 npx playwright test demo.spec.ts
+```
+
+  Le test `e2e/prod-build.spec.ts` reconstruit le frontend sans mode démo et vérifie que
+  `dist/` ne contient ni panneau Démo, ni clé de test, ni portefeuille de test.
+
 ## 3. Tests
 
 ```bash
@@ -349,7 +372,8 @@ cd ../frontend && npm run build
 
 Attendu : 195 tests Foundry, 50 tests backend (13 unitaires + 17 api + 10 phase3 + 4 phase4
 + 6 phase5), build frontend sans erreur (avertissement de taille de chunk Vite seulement), et
-9 tests Playwright avec `scripts/e2e-ui.sh`.
+10 tests Playwright avec `scripts/e2e-ui.sh` (dont le test du build de production ; les 5 tests
+du mode démo sont ignorés sans `E2E_DEMO_URL`).
 
 ## 4. Structure
 
@@ -360,8 +384,8 @@ frontend/   React : accueil, vérifieur, connexion/inscription, admin et tableau
 frontend/e2e/  tests Playwright, faux portefeuille, faux script Google, serveur JWKS de test
 frontend/public/  logo.svg (création du projet) et photos réelles créditées
 docs/       SPEC, PROGRESS, DECISIONS, SECURITY, CREDITS, DESIGN_DIRECTIONS, DEPLOY_SEPOLIA,
-            TEST_GUIDE, RESULTS, images/, mockups/, screenshots/
-scripts/    dev.sh, reset.sh, seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh
+            TEST_GUIDE, DEMO_GUIDE, RESULTS, images/, mockups/, screenshots/
+scripts/    dev.sh, reset.sh, seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh, demo-mode.sh, demo/
 ```
 
 ## 5. Sécurité et limites

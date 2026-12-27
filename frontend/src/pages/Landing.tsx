@@ -106,14 +106,14 @@ export function Landing({
             </a>
             <a
               href="/verifier"
-              className="inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap border-2 border-ink bg-ink px-3 py-2 text-[13px] font-semibold text-paper transition-transform duration-150 hover:-translate-y-px active:translate-y-px sm:flex-none sm:px-4 sm:text-sm"
+              className="inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg border border-ink bg-ink px-3 py-2 text-[13px] font-semibold text-paper transition-all duration-200 hover:border-ok hover:bg-ok active:bg-ink sm:flex-none sm:px-4 sm:text-sm"
             >
               Vérifier un produit
             </a>
             <button
               type="button"
               onClick={onLogin}
-              className="inline-flex min-h-10 flex-1 shrink-0 items-center justify-center whitespace-nowrap border-2 border-ink bg-paper px-3 py-2 text-[13px] font-semibold text-ink transition-transform duration-150 active:translate-y-px sm:flex-none sm:px-4 sm:text-sm"
+              className="inline-flex min-h-10 flex-1 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-transparent bg-transparent px-3 py-2 text-[13px] font-semibold text-soft transition-all duration-200 hover:bg-white hover:text-ink active:bg-paper2 sm:flex-none sm:px-4 sm:text-sm"
             >
               Espace acteur
             </button>
@@ -283,7 +283,7 @@ export function Landing({
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <a
                 href="/verifier"
-                className="inline-flex min-h-12 items-center justify-center border-2 border-ink bg-ink px-6 py-2.5 text-base font-semibold text-paper shadow-[5px_5px_0_var(--accent)] transition-transform duration-150 hover:-translate-y-px active:translate-y-px"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-ink bg-ink px-8 py-4 text-lg font-semibold text-paper transition-all duration-200 hover:border-ok hover:bg-ok active:bg-ink"
               >
                 Vérifier un produit
               </a>

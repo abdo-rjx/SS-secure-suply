@@ -185,54 +185,56 @@
   margin-top: 26px;
 }
 
+/* Button shape from the VibeUI design "AI Automated Insights LP":
+   8px radius, 1px border, inline-flex centred, 600 weight, 0.2s ease. */
 .iso-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 54px;
-  padding: 0 26px;
-  border: 2px solid #283618;
-  border-radius: 0;
+  padding: 16px 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   font-family: var(--iso-sans);
-  font-weight: 700;
-  font-size: 1.05rem;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .iso-btn-primary {
   background: #bc6c25;
+  border-color: #bc6c25;
   color: #ffffff;
+  /* Large bold text keeps white-on-orange above 3:1. */
   font-size: 19px;
   font-weight: 800;
-  box-shadow: 5px 5px 0 #283618;
 }
 
 .iso-btn-primary:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 7px 7px 0 #283618;
+  background: #dda15e;
+  border-color: #dda15e;
+  color: #283618;
 }
 
 .iso-btn-primary:active {
-  transform: translate(1px, 1px);
-  box-shadow: 3px 3px 0 #283618;
+  background: #a85c1d;
+  border-color: #a85c1d;
+  color: #ffffff;
 }
 
 .iso-btn-ghost {
-  background: #fefae0;
-  color: #283618;
-  font-weight: 600;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
+  padding: 16px 24px;
+  background: transparent;
+  border-color: transparent;
+  color: #59652f;
 }
 
 .iso-btn-ghost:hover {
-  background: #283618;
-  color: #fefae0;
+  background: #ffffff;
+  color: #283618;
 }
 
 /* ---------- Receipt card (scene 3) ---------- */
@@ -529,14 +531,17 @@
   }
 
   .iso-btn {
-    min-height: 46px;
-    padding: 0 18px;
-    font-size: 16px;
+    padding: 12px 16px;
+    font-size: 15px;
   }
 
   .iso-btn-primary {
-    min-height: 50px;
-    font-size: 18px;
+    padding: 13px 24px;
+    font-size: 19px;
+  }
+
+  .iso-btn-ghost {
+    padding: 12px 16px;
   }
 
   .iso-hint {

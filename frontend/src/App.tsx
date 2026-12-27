@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { apiRequest, describeError, setCsrfToken, type MeResponse } from "./api";
 import { ROLE_LABEL } from "./chain";
 import { AdminDashboard } from "./pages/AdminDashboard";
@@ -20,6 +20,12 @@ const Landing = lazy(() => import("./pages/Landing").then((m) => ({ default: m.L
 const VerificationPage = lazy(() =>
   import("./pages/VerificationPage").then((m) => ({ default: m.VerificationPage })),
 );
+// DEMO MODE only: loaded when VITE_DEMO_MODE === "true"; absent from production builds.
+const demoMode = import.meta.env.VITE_DEMO_MODE === "true";
+const DemoChrome = demoMode
+  ? lazy(() => import("./demo/DemoPanel").then((m) => ({ default: m.DemoChrome })))
+  : null;
+
 import { Button, Notice, Spinner } from "./ui";
 import { ThemeToggle } from "./wallet-ui";
 import { useDisconnect } from "wagmi";
@@ -143,26 +149,38 @@ export default function App() {
 
   const toggleTheme = () => setDark((v) => !v);
 
+  // Demo mode adds a banner and the "Démo" panel around every page (never in production).
+  const withDemo = (content: ReactNode) => (
+    <>
+      {DemoChrome ? (
+        <Suspense fallback={null}>
+          <DemoChrome onLoggedIn={handleLoggedIn} />
+        </Suspense>
+      ) : null}
+      {content}
+    </>
+  );
+
   if (loading) {
-    return (
+    return withDemo(
       <main className="flex min-h-screen items-center justify-center p-5">
         <Spinner label="Chargement de la session…" />
-      </main>
+      </main>,
     );
   }
 
   if (bootError && !me) {
-    return (
+    return withDemo(
       <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 p-5">
         <Notice tone="error">{bootError}</Notice>
         <Button onClick={() => { setLoading(true); loadMe(); }}>Réessayer</Button>
-      </main>
+      </main>,
     );
   }
 
   const isVerifier = /^\/verifier\/?$/.test(window.location.pathname);
   if (isVerifier) {
-    return (
+    return withDemo(
       <Suspense
         fallback={
           <main className="flex min-h-screen items-center justify-center p-5">
@@ -177,15 +195,17 @@ export default function App() {
           onLoggedIn={handleLoggedIn}
           onLogout={logout}
         />
-      </Suspense>
+      </Suspense>,
     );
   }
 
   if (!me) {
     if (showLogin) {
-      return <LoginPage onLoggedIn={handleLoggedIn} onBack={() => setShowLogin(false)} />;
+      return withDemo(
+        <LoginPage onLoggedIn={handleLoggedIn} onBack={() => setShowLogin(false)} />,
+      );
     }
-    return (
+    return withDemo(
       <Suspense
         fallback={
           <main className="flex min-h-screen items-center justify-center p-5">
@@ -194,43 +214,43 @@ export default function App() {
         }
       >
         <Landing dark={dark} onToggleTheme={toggleTheme} onLogin={() => setShowLogin(true)} />
-      </Suspense>
+      </Suspense>,
     );
   }
 
   if (me.is_admin) {
-    return (
+    return withDemo(
       <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
         <AdminDashboard me={me} />
-      </Shell>
+      </Shell>,
     );
   }
 
   if (!me.actor) {
     // A signed-in Google user can use the customer space without onboarding.
     if (!onboardingFlow) {
-      return (
+      return withDemo(
         <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
           <CustomerSpace me={me} onStartOnboarding={() => setOnboardingFlow(true)} />
-        </Shell>
+        </Shell>,
       );
     }
     if (!me.user.wallet_address) {
-      return <WalletLinkPage me={me} onLinked={loadMe} />;
+      return withDemo(<WalletLinkPage me={me} onLinked={loadMe} />);
     }
-    return (
+    return withDemo(
       <OnboardingPage
         me={me}
         onApplied={() => {
           setOnboardingFlow(false);
           loadMe();
         }}
-      />
+      />,
     );
   }
 
   if (me.actor.status !== "approved") {
-    return <StatusPage me={me} onRefresh={loadMe} onLogout={logout} />;
+    return withDemo(<StatusPage me={me} onRefresh={loadMe} onLogout={logout} />);
   }
 
   let dashboard: React.ReactNode = null;
@@ -238,9 +258,9 @@ export default function App() {
   else if (me.actor.role === "transporter") dashboard = <TransporterDashboard me={me} />;
   else dashboard = <SellerDashboard me={me} />;
 
-  return (
+  return withDemo(
     <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
       {dashboard}
-    </Shell>
+    </Shell>,
   );
 }
