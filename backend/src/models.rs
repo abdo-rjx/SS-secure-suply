@@ -6,7 +6,7 @@ use uuid::Uuid;
 #[derive(Debug, Clone, FromRow)]
 pub struct UserRow {
     pub id: Uuid,
-    pub google_sub: String,
+    pub google_sub: Option<String>,
     pub email: String,
     pub name: Option<String>,
     pub wallet_address: Option<String>,
@@ -72,6 +72,19 @@ pub struct AdminActorView {
 #[derive(Debug, Deserialize)]
 pub struct GoogleLoginRequest {
     pub id_token: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SignupRequest {
+    pub name: String,
+    pub email: String,
+    pub password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LoginRequest {
+    pub email: String,
+    pub password: String,
 }
 
 #[derive(Debug, Serialize)]

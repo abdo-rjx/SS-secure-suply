@@ -101,7 +101,7 @@ pub async fn create_session(
 #[derive(Debug, FromRow)]
 struct SessionUserRow {
     id: Uuid,
-    google_sub: String,
+    google_sub: Option<String>,
     email: String,
     name: Option<String>,
     wallet_address: Option<String>,

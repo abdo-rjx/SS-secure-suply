@@ -81,7 +81,7 @@ pub async fn nonce(
 #[derive(Debug, FromRow)]
 struct LockedUserRow {
     id: Uuid,
-    google_sub: String,
+    google_sub: Option<String>,
     email: String,
     name: Option<String>,
     wallet_address: Option<String>,

@@ -102,7 +102,9 @@ export function CustomerSpace({
           Créez un dossier d'acteur : liez votre portefeuille MetaMask, signez le message, puis
           attendez l'approbation de l'administrateur.
         </p>
-        <Button onClick={onStartOnboarding}>Inscrire mon activité</Button>
+        <Button onClick={onStartOnboarding}>
+          S'identifier comme coopérative, transporteur ou vendeur
+        </Button>
       </Card>
     </div>
   );

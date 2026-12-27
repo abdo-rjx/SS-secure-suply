@@ -10,6 +10,7 @@ pub mod config;
 pub mod error;
 pub mod indexer;
 pub mod models;
+pub mod passwords;
 pub mod routes {
     pub mod actors;
     pub mod admin;

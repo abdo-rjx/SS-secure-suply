@@ -3,13 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { apiRequest, describeError, setCsrfToken, type MeResponse } from "./api";
 import { ROLE_LABEL } from "./chain";
 import { AdminDashboard } from "./pages/AdminDashboard";
-import {
-  BrandMark,
-  LoginPage,
-  OnboardingPage,
-  StatusPage,
-  WalletLinkPage,
-} from "./pages/Auth";
+import { BrandMark, LoginPage, OnboardingPage, StatusPage } from "./pages/Auth";
 import { CooperativeDashboard } from "./pages/CooperativeDashboard";
 import { CustomerSpace } from "./pages/CustomerSpace";
 import { SellerDashboard } from "./pages/SellerDashboard";
@@ -235,12 +229,10 @@ export default function App() {
         </Shell>,
       );
     }
-    if (!me.user.wallet_address) {
-      return withDemo(<WalletLinkPage me={me} onLinked={loadMe} />);
-    }
     return withDemo(
       <OnboardingPage
         me={me}
+        onLinked={loadMe}
         onApplied={() => {
           setOnboardingFlow(false);
           loadMe();

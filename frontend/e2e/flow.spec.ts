@@ -115,16 +115,20 @@ test("onboarding: wallet link, role request and pending status", async () => {
     const { page } = session;
     await googleLogin(page);
     await expect(page.getByText("Espace client", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Inscrire mon activité" }).click();
-    await expect(page.getByRole("heading", { name: "Lier votre portefeuille" })).toBeVisible();
-    if (role === "cooperative") await capture(page, "wallet-link", layoutIssues);
-    await page.getByRole("button", { name: "Connecter MetaMask" }).click();
-    await expect(page.getByRole("button", { name: "Connecter MetaMask" })).toBeHidden();
-    await page.getByRole("button", { name: "Signer et lier mon portefeuille" }).click();
-    await expect(page.getByRole("heading", { name: "S'identifier comme" })).toBeVisible();
+    await page
+      .getByRole("button", { name: "S'identifier comme coopérative, transporteur ou vendeur" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "S'identifier comme coopérative, transporteur ou vendeur" }),
+    ).toBeVisible();
     if (role === "cooperative") await capture(page, "onboarding", layoutIssues);
     await page.locator(`label:has(input[value="${role}"])`).click();
     await page.getByPlaceholder("Ex. Coopérative Atlas").fill(business);
+    await page.getByRole("button", { name: "Connecter MetaMask" }).click();
+    await expect(page.getByRole("button", { name: "Connecter MetaMask" })).toBeHidden();
+    await page.getByRole("button", { name: "Signer et lier mon portefeuille" }).click();
+    await expect(page.getByText("Portefeuille lié :")).toBeVisible();
+    if (role === "cooperative") await capture(page, "wallet-link", layoutIssues);
     await page.getByRole("button", { name: "Envoyer ma demande" }).click();
     await expect(page.getByText("Statut du dossier")).toBeVisible();
     await expect(page.getByText("en attente d'approbation par l'administrateur")).toBeVisible();

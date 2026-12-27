@@ -192,6 +192,20 @@ export const ERROR_MESSAGES: Record<string, string> = {
   too_many_requests: "Trop de requêtes. Réessayez dans une minute.",
   id_token_required: "Jeton Google manquant.",
   invalid_reason: "Motif invalide.",
+  invalid_credentials: "E-mail ou mot de passe incorrect.",
+  invalid_password: "Le mot de passe doit contenir au moins 10 caractères.",
+  invalid_email: "Adresse e-mail invalide.",
+  invalid_user_name: "Nom invalide (1 à 120 caractères).",
+  admin_signup_forbidden:
+    "Cet e-mail est réservé à l'administrateur. Créez le compte admin depuis le terminal avec scripts/create-admin.sh.",
+  email_already_registered: "Un compte existe déjà avec cet e-mail. Connectez-vous.",
+  email_used_by_google:
+    "Un compte existe déjà avec cet e-mail via Google. Connectez-vous avec Google : les comptes ne sont pas fusionnés automatiquement.",
+  account_exists_with_password:
+    "Un compte existe déjà avec cet e-mail par mot de passe. Connectez-vous avec votre mot de passe : les comptes ne sont pas fusionnés automatiquement.",
+  email_used_by_other_account:
+    "Cet e-mail est déjà utilisé par un autre compte. Utilisez la méthode de connexion d'origine.",
+  google_not_configured: "La connexion Google n'est pas configurée sur ce serveur.",
 };
 
 export function describeError(err: unknown): string {

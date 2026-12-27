@@ -653,7 +653,7 @@ export function VerificationPage({
 
             {result.result !== "UNKNOWN" ? (
               <section className="border-t-2 border-ink pt-8">
-                <SectionTitle hint="La connexion Google est optionnelle pour enregistrer un produit vérifié.">
+                <SectionTitle hint="La connexion est optionnelle pour enregistrer un produit vérifié.">
                   Enregistrer ce produit
                 </SectionTitle>
                 <Card className="max-w-2xl space-y-3">
@@ -668,8 +668,8 @@ export function VerificationPage({
                   ) : (
                     <>
                       <p className="max-w-[52ch] text-sm">
-                        Connectez-vous avec Google pour retrouver ce produit dans votre espace
-                        client. La vérification reste libre sans compte.
+                        Connectez-vous (e-mail, mot de passe ou Google) pour retrouver ce produit
+                        dans votre espace client. La vérification reste libre sans compte.
                       </p>
                       <GoogleSignInButton onLoggedIn={onLoggedIn} />
                     </>

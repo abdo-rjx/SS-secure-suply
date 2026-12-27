@@ -30,7 +30,11 @@ pub async fn csrf_middleware(
         *req.method(),
         Method::POST | Method::PUT | Method::PATCH | Method::DELETE
     );
-    if mutating && req.uri().path() != "/api/auth/google" {
+    let no_session_yet = matches!(
+        req.uri().path(),
+        "/api/auth/google" | "/api/auth/login" | "/api/auth/signup"
+    );
+    if mutating && !no_session_yet {
         if let Some(token) = cookie_value(req.headers(), COOKIE_SID) {
             if let Some(current) = load_session_user(&state.pool, &token).await? {
                 let provided = req
@@ -47,16 +51,18 @@ pub async fn csrf_middleware(
     Ok(next.run(req).await)
 }
 
-/// Rate limit for the public routes, per client IP. `POST /api/verify` and the
-/// public `POST /api/reports` (anonymous write + chain reads) each have their own
-/// bucket and share the configured `VERIFY_RATE_LIMIT` value.
+/// Rate limit per client IP. `POST /api/verify` and the public `POST /api/reports`
+/// share `VERIFY_RATE_LIMIT`; `POST /api/auth/login` and `POST /api/auth/signup`
+/// have their own buckets with `AUTH_RATE_LIMIT` (default 10 per 60 s).
 pub async fn verify_rate_limit(
     State(state): State<AppState>,
     req: Request,
     next: Next,
 ) -> Result<Response, AppError> {
     let path = req.uri().path();
-    if req.method() == Method::POST && (path == "/api/verify" || path == "/api/reports") {
+    let limited_public = matches!(path, "/api/verify" | "/api/reports");
+    let limited_auth = matches!(path, "/api/auth/login" | "/api/auth/signup");
+    if req.method() == Method::POST && (limited_public || limited_auth) {
         let ip = req
             .extensions()
             .get::<ConnectInfo<SocketAddr>>()
@@ -67,14 +73,18 @@ pub async fn verify_rate_limit(
                     .map(|c| c.0.ip().to_string())
             })
             .unwrap_or_else(|| "unknown".to_string());
-        let key = if path == "/api/reports" {
-            format!("reports:{ip}")
-        } else {
-            ip
+        let key = match path {
+            "/api/reports" => format!("reports:{ip}"),
+            "/api/auth/login" => format!("login:{ip}"),
+            "/api/auth/signup" => format!("signup:{ip}"),
+            _ => ip,
         };
-        state
-            .rate_limiter
-            .check(&key, state.config.verify_rate_limit)?;
+        let limit = if limited_auth {
+            state.config.auth_rate_limit
+        } else {
+            state.config.verify_rate_limit
+        };
+        state.rate_limiter.check(&key, limit)?;
     }
     Ok(next.run(req).await)
 }
@@ -95,6 +105,8 @@ pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .route("/api/auth/google", post(auth::google_login))
+        .route("/api/auth/signup", post(auth::signup))
+        .route("/api/auth/login", post(auth::login))
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/wallet/nonce", post(wallet::nonce))

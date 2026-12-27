@@ -295,6 +295,26 @@ définit `APP_ENV=development`.
 
 ## 2. Comptes de test et scripts
 
+### Connexion par mot de passe (hors mode démo)
+
+- La page « Espace acteur » propose « Se connecter » et « Créer un compte » (nom, e-mail,
+  mot de passe d'au moins 10 caractères). Les mots de passe sont hachés avec Argon2id ; les
+  sessions et le CSRF sont les mêmes que pour Google. Un compte créé est un client simple.
+- `GOOGLE_CLIENT_ID` est optionnel : vide, le bouton Google est masqué et tout fonctionne
+  avec les mots de passe. Un compte mot de passe et un compte Google ne sont jamais fusionnés
+  automatiquement (message clair dans les deux sens).
+- L'administrateur n'est jamais créé par la page d'inscription (`ADMIN_EMAIL` y est refusé).
+  Depuis le terminal : `bash scripts/create-admin.sh` (mot de passe saisi masqué, ou
+  `--password-stdin` pour un script). Pour changer un mot de passe :
+  `bash scripts/reset-password.sh email@example.com` (déconnecte toutes les sessions).
+- `bash scripts/seed-real.sh` remplit la base normale (aucun bandeau ni panneau démo) :
+  crée l'admin avec `create-admin.sh`, 2 coopératives, 2 transporteurs, 2 vendeurs et
+  2 clients avec des e-mails `@example.com`, 4 produits (huile d'argan, safran, miel, huile
+  d'olive), des cartons et des ordres dans tous les états, 2 unités vendues, un litige, et
+  vérifie les codes. Tout passe par la vraie API et de vraies transactions Anvil. Il écrit
+  `.dev/ACCOUNTS.md` (ignoré par git) : e-mails, mots de passe aléatoires, rôles, comptes
+  Anvil à importer dans MetaMask et codes avec résultat attendu.
+
 Comptes Anvil par défaut (clés publiques locales, jamais pour Sepolia) :
 
 | Rôle | Compte Anvil | Adresse | Email de démo |
@@ -370,10 +390,11 @@ cd ../backend && DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability c
 cd ../frontend && npm run build
 ```
 
-Attendu : 195 tests Foundry, 50 tests backend (13 unitaires + 17 api + 10 phase3 + 4 phase4
-+ 6 phase5), build frontend sans erreur (avertissement de taille de chunk Vite seulement), et
-10 tests Playwright avec `scripts/e2e-ui.sh` (dont le test du build de production ; les 5 tests
-du mode démo sont ignorés sans `E2E_DEMO_URL`).
+Attendu : 195 tests Foundry, 64 tests backend (17 unitaires + 17 api + 10 passwords + 10 phase3
++ 4 phase4 + 6 phase5), build frontend sans erreur (avertissement de taille de chunk Vite
+seulement), et 10 tests Playwright avec `scripts/e2e-ui.sh` (dont le test du build de production ;
+les 5 tests du mode démo sont ignorés sans `E2E_DEMO_URL`). Les tests `password-login.spec.ts`
+se lancent avec `E2E_REAL_ACCOUNTS=.dev/seed-real-accounts.json` après `bash scripts/seed-real.sh`.
 
 ## 4. Structure
 
