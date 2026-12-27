@@ -15,7 +15,6 @@ import {
   Parallax,
   RouteTruck,
   ScaleIn,
-  ScrollProgress,
   TiltCard,
   WordReveal,
 } from "../components/Motion";
@@ -221,7 +220,6 @@ export function Landing({
 
   return (
     <div className="iso-site min-h-screen overflow-x-hidden">
-      <ScrollProgress />
       {/* Header */}
       <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2.5 sm:flex-nowrap sm:px-8 sm:py-3">

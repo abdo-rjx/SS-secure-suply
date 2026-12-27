@@ -306,9 +306,9 @@ export function LoginPage({
       </Card>
       <div className="flex flex-col items-center gap-2 text-center text-xs opacity-70">
         {onBack ? (
-          <button type="button" onClick={onBack} className="underline">
+          <Button type="button" variant="ghost" onClick={onBack}>
             Retour à l'accueil
-          </button>
+          </Button>
         ) : null}
         <p>Page publique de vérification : les visiteurs n'ont pas besoin de compte.</p>
       </div>
@@ -472,8 +472,10 @@ export function OnboardingPage({
               {ROLE_CHOICES.map((choice) => (
                 <label
                   key={choice.value}
-                  className={`cursor-pointer border p-3 text-sm transition ${
-                    role === choice.value ? "border-accent bg-accent/10" : "border-ink/20"
+                  className={`cursor-pointer rounded-xl border p-3 text-sm transition ${
+                    role === choice.value
+                      ? "border-accent bg-accent/10 shadow-[0_10px_20px_-16px_var(--accent)]"
+                      : "border-ink/20 hover:border-ink/40"
                   }`}
                 >
                   <input

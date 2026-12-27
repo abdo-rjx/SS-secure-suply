@@ -20,6 +20,7 @@ const DemoChrome = demoMode
   ? lazy(() => import("./demo/DemoPanel").then((m) => ({ default: m.DemoChrome })))
   : null;
 
+import { PageFade, ScrollProgress } from "./components/Motion";
 import { Button, Notice, Spinner } from "./ui";
 import { ThemeToggle } from "./wallet-ui";
 import { useDisconnect } from "wagmi";
@@ -144,14 +145,16 @@ export default function App() {
   const toggleTheme = () => setDark((v) => !v);
 
   // Demo mode adds a banner and the "Démo" panel around every page (never in production).
-  const withDemo = (content: ReactNode) => (
+  // The page key gives each page change a short fade and lift.
+  const withDemo = (content: ReactNode, pageKey: string) => (
     <>
+      <ScrollProgress />
       {DemoChrome ? (
         <Suspense fallback={null}>
           <DemoChrome onLoggedIn={handleLoggedIn} />
         </Suspense>
       ) : null}
-      {content}
+      <PageFade key={pageKey}>{content}</PageFade>
     </>
   );
 
@@ -160,6 +163,7 @@ export default function App() {
       <main className="flex min-h-screen items-center justify-center p-5">
         <Spinner label="Chargement de la session…" />
       </main>,
+      "loading",
     );
   }
 
@@ -169,6 +173,7 @@ export default function App() {
         <Notice tone="error">{bootError}</Notice>
         <Button onClick={() => { setLoading(true); loadMe(); }}>Réessayer</Button>
       </main>,
+      "boot-error",
     );
   }
 
@@ -190,6 +195,7 @@ export default function App() {
           onLogout={logout}
         />
       </Suspense>,
+      "verifier",
     );
   }
 
@@ -197,6 +203,7 @@ export default function App() {
     if (showLogin) {
       return withDemo(
         <LoginPage onLoggedIn={handleLoggedIn} onBack={() => setShowLogin(false)} />,
+        "login",
       );
     }
     return withDemo(
@@ -209,6 +216,7 @@ export default function App() {
       >
         <Landing dark={dark} onToggleTheme={toggleTheme} onLogin={() => setShowLogin(true)} />
       </Suspense>,
+      "landing",
     );
   }
 
@@ -217,6 +225,7 @@ export default function App() {
       <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
         <AdminDashboard me={me} />
       </Shell>,
+      "admin",
     );
   }
 
@@ -227,6 +236,7 @@ export default function App() {
         <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
           <CustomerSpace me={me} onStartOnboarding={() => setOnboardingFlow(true)} />
         </Shell>,
+        "customer",
       );
     }
     return withDemo(
@@ -238,11 +248,12 @@ export default function App() {
           loadMe();
         }}
       />,
+      "onboarding",
     );
   }
 
   if (me.actor.status !== "approved") {
-    return withDemo(<StatusPage me={me} onRefresh={loadMe} onLogout={logout} />);
+    return withDemo(<StatusPage me={me} onRefresh={loadMe} onLogout={logout} />, "status");
   }
 
   let dashboard: React.ReactNode = null;
@@ -254,5 +265,6 @@ export default function App() {
     <Shell me={me} dark={dark} onToggleTheme={toggleTheme} onLogout={logout}>
       {dashboard}
     </Shell>,
+    `dashboard-${me.actor.role}`,
   );
 }

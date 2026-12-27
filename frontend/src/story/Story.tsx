@@ -8,6 +8,7 @@ import {
   type ActorId,
 } from "./poses";
 import { MotionLink } from "../components/Motion";
+import { Button } from "../ui";
 import { scrollToY } from "../smooth";
 import "./story.css";
 
@@ -288,9 +289,9 @@ export function Story() {
                 <MotionLink className="iso-btn iso-btn-primary" href="/verifier">
                   Vérifier un produit
                 </MotionLink>
-                <button type="button" className="iso-btn iso-btn-ghost" onClick={() => goTo(0.5)}>
+                <Button variant="ghost" className="iso-btn iso-btn-ghost" onClick={() => goTo(0.5)}>
                   Entrer dans la coopérative
-                </button>
+                </Button>
               </div>
               <p className="iso-hint">Faites défiler pour traverser le décor.</p>
             </div>
