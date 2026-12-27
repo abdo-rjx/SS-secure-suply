@@ -1,14 +1,22 @@
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useMagnet } from "./components/Motion";
 import type { TxState } from "./wallet-ui";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
 }
 
-/** Paper card: ink border, paper-card fill, no rounded corners. `data-card` is a stable hook for tests. */
+/** Paper card: ink border, paper-card fill, soft round corners. `data-card` is a stable hook for tests. */
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div data-card className={cx("border border-ink/25 bg-card p-4 sm:p-5", className)}>
+    <div
+      data-card
+      className={cx(
+        "rounded-2xl border border-ink/20 bg-card p-4 shadow-[0_14px_32px_-24px_rgba(31,28,24,0.45)] sm:p-5",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -26,11 +34,10 @@ export function SectionTitle({ children, hint }: { children: ReactNode; hint?: R
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    "border-ink bg-ink text-paper shadow-[4px_4px_0_var(--accent)] hover:shadow-[5px_5px_0_var(--accent)]",
-  secondary: "border-ink/40 bg-transparent text-ink hover:bg-ink/5",
-  danger: "border-accent bg-accent text-paper hover:bg-accent/90",
-  ghost: "border-transparent bg-transparent text-ink hover:bg-ink/5",
+  primary: "btn-primary border-ink bg-ink text-paper",
+  secondary: "btn-secondary border-ink/40 bg-transparent text-ink",
+  danger: "btn-danger border-accent bg-accent text-paper",
+  ghost: "btn-ghost border-transparent bg-transparent text-ink",
 };
 
 export function Button({
@@ -45,25 +52,38 @@ export function Button({
   variant?: ButtonVariant;
   loading?: boolean;
 }) {
+  const reduce = useReducedMotion();
+  const magnet = useMagnet<HTMLButtonElement>();
+  const isDisabled = Boolean(disabled || loading);
   return (
-    <button
+    <motion.button
       type={type}
-      disabled={disabled || loading}
+      disabled={isDisabled}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-none border-2 px-3 py-2 text-sm font-medium transition duration-150 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 sm:px-4",
+        "btn-pill inline-flex min-h-11 items-center justify-center gap-2 border-2 px-5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
         BUTTON_VARIANTS[variant],
         className,
       )}
-      {...props}
+      {...(props as any)}
+      style={isDisabled ? undefined : magnet.style}
+      onPointerMove={(e) => {
+        if (!isDisabled) magnet.onPointerMove(e);
+      }}
+      onPointerLeave={magnet.onPointerLeave}
+      whileHover={reduce || isDisabled ? undefined : { scale: 1.04 }}
+      whileTap={reduce || isDisabled ? undefined : { scale: 0.93 }}
+      transition={{ type: "spring", stiffness: 420, damping: 24 }}
     >
-      {loading ? (
-        <span
-          aria-hidden="true"
-          className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-        />
-      ) : null}
-      {children}
-    </button>
+      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+        {loading ? (
+          <span
+            aria-hidden="true"
+            className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+          />
+        ) : null}
+        {children}
+      </span>
+    </motion.button>
   );
 }
 
@@ -87,7 +107,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        "inline-flex items-center border px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em]",
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.1em]",
         BADGE_TONES[tone],
       )}
     >
@@ -115,7 +135,7 @@ export function Field({
 }
 
 const INPUT_CLASS =
-  "w-full rounded-none border border-ink/35 bg-card px-3 py-2 text-sm text-ink outline-none placeholder:text-soft/70 focus:border-accent";
+  "w-full rounded-xl border border-ink/30 bg-card px-3.5 py-2.5 text-sm text-ink shadow-[inset_0_1px_2px_rgba(31,28,24,0.05)] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-soft/70 focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--accent)_18%,transparent)]";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(INPUT_CLASS, className)} {...props} />;
@@ -154,7 +174,7 @@ export function Notice({
   return (
     <div
       role={role ?? (tone === "error" ? "alert" : "status")}
-      className={cx("rounded-none border border-l-4 px-3 py-2 text-sm", NOTICE_TONES[tone])}
+      className={cx("rounded-xl border border-l-4 px-3 py-2 text-sm", NOTICE_TONES[tone])}
     >
       {children}
     </div>
@@ -163,7 +183,7 @@ export function Notice({
 
 export function EmptyState({ children }: { children: ReactNode }) {
   return (
-    <div className="border border-dashed border-ink/30 bg-card/50 p-6 text-center text-sm text-soft">
+    <div className="rounded-2xl border border-dashed border-ink/30 bg-card/50 p-6 text-center text-sm text-soft">
       {children}
     </div>
   );
@@ -239,11 +259,13 @@ export function Tabs({
   onChange: (value: string) => void;
   ariaLabel?: string;
 }) {
+  const reduce = useReducedMotion();
+  const layoutId = useId();
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex max-w-full flex-wrap gap-1 border border-ink/30 bg-card p-1"
+      className="relative inline-flex max-w-full flex-wrap gap-1 rounded-full border border-ink/25 bg-paper2/70 p-1"
     >
       {tabs.map((tab) => {
         const isActive = tab.value === active;
@@ -255,11 +277,21 @@ export function Tabs({
             aria-selected={isActive}
             onClick={() => onChange(tab.value)}
             className={cx(
-              "min-h-9 rounded-none px-3 text-sm font-medium transition-colors duration-150",
-              isActive ? "bg-ink text-paper" : "text-soft hover:text-ink",
+              "relative min-h-9 rounded-full px-4 text-sm font-medium transition-colors duration-200",
+              isActive ? "text-paper" : "text-soft hover:text-ink",
             )}
           >
-            {tab.label}
+            {isActive ? (
+              <motion.span
+                layoutId={layoutId}
+                aria-hidden="true"
+                className="absolute inset-0 rounded-full bg-ink shadow-[0_4px_10px_-4px_rgba(31,28,24,0.5)]"
+                transition={
+                  reduce ? { duration: 0 } : { type: "spring", stiffness: 430, damping: 34 }
+                }
+              />
+            ) : null}
+            <span className="relative z-10">{tab.label}</span>
           </button>
         );
       })}
@@ -315,7 +347,7 @@ export function Modal({
       />
       <div
         className={cx(
-          "t-modal is-open relative max-h-[90vh] w-full overflow-y-auto border-2 border-ink bg-paper p-5 text-ink shadow-[8px_8px_0_var(--accent)]",
+          "t-modal is-open relative max-h-[90vh] w-full overflow-y-auto rounded-3xl border-2 border-ink bg-paper p-5 text-ink shadow-[0_24px_60px_-24px_rgba(31,28,24,0.65)]",
           wide ? "max-w-4xl" : "max-w-xl",
         )}
       >
