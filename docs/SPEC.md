@@ -48,13 +48,21 @@ Required features: product registration, change of owner, logistic steps, full h
 | Actor | Login | Can do |
 |---|---|---|
 | Visitor | none | verify a unit, see its public history |
-| Customer | Google (optional) | also save verified products, report a suspicious one |
-| Cooperative | Google + MetaMask + admin approval | products, cartons, stock, orders, disputes |
+| Customer | e-mail + password, or Google (optional) | also save verified products, report a suspicious one |
+| Cooperative | e-mail + password or Google, + MetaMask + admin approval | products, cartons, stock, orders, disputes |
 | Transporter | same | pickup, logistic steps, delivery |
 | Seller | same | order, receive, open cartons, sell, resell to sellers |
-| Admin | Google (`ADMIN_EMAIL`) + contract owner wallet | approve, reject, suspend |
+| Admin | e-mail + password created from the terminal, or verified Google (`ADMIN_EMAIL`) + contract owner wallet | approve, reject, suspend, reactivate, force-cancel |
 
-Onboarding: Google sign-in, button "S'identifier comme" (coopérative, transporteur, vendeur), business name, link wallet by signing a one-time nonce (EIP-4361), status "pending". The admin approves by sending the on-chain role transaction from the admin's own wallet. Each approved actor has a unique public ID (COOP-001, TRN-001, SEL-001). One wallet has one role.
+Accounts:
+- One page with "Se connecter" and "Créer un compte" (name, e-mail, password of at least 10 characters).
+- Passwords are hashed with Argon2id. Sessions and CSRF protection are the same as for Google login. A wrong e-mail and a wrong password give one generic error. Login and sign-up are rate limited per IP. Passwords are never logged.
+- Google sign-in stays a second option. `GOOGLE_CLIENT_ID` is optional: when it is empty, the Google button is hidden and the app still works with password accounts.
+- A password account and a Google account are never merged automatically (e-mails are not proven to be the same person). The user gets a clear message and must use the original login method.
+- Every new account is a simple client (customer space). A button "S'identifier comme coopérative, transporteur ou vendeur" leads to: business name and role, connect MetaMask, sign the one-time EIP-4361 message, then admin approval.
+- Admin security: nobody becomes admin through the sign-up page; signing up with `ADMIN_EMAIL` is refused. The admin account is created from the terminal (`scripts/create-admin.sh`, password typed hidden) or by a verified Google login with `ADMIN_EMAIL`. A terminal command resets a password (`scripts/reset-password.sh`). Google-only accounts cannot get a password from reset (no automatic merge).
+
+Onboarding: business name and role (coopérative, transporteur, vendeur), link wallet by signing a one-time nonce (EIP-4361), status "pending". The admin approves by sending the on-chain role transaction from the admin's own wallet. Each approved actor has a unique public ID (COOP-001, TRN-001, SEL-001). One wallet has one role.
 
 # 4. DOMAIN RULES
 - Product sheet: name, description, origin. A cooperative edits it only while no carton uses it; afterwards it creates a new version. Its hash is stored on-chain.

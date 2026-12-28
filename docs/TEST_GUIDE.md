@@ -3,6 +3,25 @@
 Ce guide décrit chaque test à faire à la main : le compte à utiliser, ce qu'il faut
 cliquer et le résultat attendu. L'interface est en français.
 
+## Connexion par mot de passe (nouveau)
+
+Depuis la page « Espace acteur » : onglet « Se connecter » (e-mail + mot de passe) ou
+« Créer un compte » (nom, e-mail, mot de passe d'au moins 10 caractères). Un nouveau
+compte est un client simple ; le bouton « S'identifier comme coopérative, transporteur ou
+vendeur » ouvre le dossier d'acteur (rôle et nom d'activité, MetaMask, signature, puis
+approbation admin). Google reste une seconde option, masquée si `GOOGLE_CLIENT_ID` est vide.
+
+- `bash scripts/dev.sh` puis, dans un autre terminal, `bash scripts/seed-real.sh` : remplit
+  la base normale avec 2 coopératives, 2 transporteurs, 2 vendeurs, 2 clients, 4 produits,
+  10 cartons, 9 ordres (tous les états), 2 unités vendues et un litige. Les comptes, mots de
+  passe aléatoires, comptes Anvil et codes attendus sont dans `.dev/ACCOUNTS.md`.
+- L'admin est créé par `bash scripts/create-admin.sh` (mot de passe saisi masqué). La page
+  d'inscription refuse `ADMIN_EMAIL`. `bash scripts/reset-password.sh email@example.com`
+  change un mot de passe et déconnecte les sessions.
+- La page `/verifier` accepte les codes du tableau « Codes à tester » de `.dev/ACCOUNTS.md`.
+
+Le reste du guide décrit le parcours avec Google et MetaMask.
+
 ## 1. Préparation
 
 ### 1.1 Outils

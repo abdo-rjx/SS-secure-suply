@@ -275,7 +275,17 @@ export function SellerDashboard({ me }: { me: MeResponse }) {
   const senderOrders = (data?.orders ?? []).filter(
     (o) => isSameAddress(o.sender, myAddress) && o.buyer.toLowerCase() !== myAddress.toLowerCase(),
   );
-  const myCartons = (data?.cartons ?? []).filter((c) => isSameAddress(c.owner, myAddress));
+  // A seller sees the cartons they own, and opened cartons that contain a unit
+  // they own after a resale from another seller.
+  const myCartons = (data?.cartons ?? []).filter(
+    (c) =>
+      isSameAddress(c.owner, myAddress) ||
+      (c.state === 3 &&
+        c.unitHashes.some((h) => {
+          const unit = data?.units[h.toLowerCase()];
+          return !!unit && isSameAddress(unit.owner, myAddress);
+        })),
+  );
   const offeredUnits: Array<{ unit: UnitView; carton: CartonView }> = [];
   for (const carton of data?.cartons ?? []) {
     if (carton.state !== 3) continue;

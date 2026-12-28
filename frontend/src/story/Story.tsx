@@ -7,6 +7,9 @@ import {
   sceneFromProgress,
   type ActorId,
 } from "./poses";
+import { MotionLink } from "../components/Motion";
+import { Button } from "../ui";
+import { scrollToY } from "../smooth";
 import "./story.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -145,9 +148,9 @@ function StillStory({
             étape, du carton à la boutique.
           </p>
           <div className="iso-actions">
-            <a className="iso-btn iso-btn-primary" href="/verifier">
+            <MotionLink className="iso-btn iso-btn-primary" href="/verifier">
               Vérifier un produit
-            </a>
+            </MotionLink>
           </div>
           <p className="iso-note">
             Vue fixe : les animations sont coupées car votre appareil demande moins de mouvement.
@@ -254,7 +257,7 @@ export function Story() {
     const st = triggerRef.current;
     if (!st) return;
     const y = st.start + (st.end - st.start) * target;
-    window.scrollTo({ top: y, behavior: "smooth" });
+    scrollToY(y);
   }, []);
 
   if (reduced) {
@@ -283,12 +286,12 @@ export function Story() {
                 étape, du carton à la boutique.
               </p>
               <div className="iso-actions">
-                <a className="iso-btn iso-btn-primary" href="/verifier">
+                <MotionLink className="iso-btn iso-btn-primary" href="/verifier">
                   Vérifier un produit
-                </a>
-                <button type="button" className="iso-btn iso-btn-ghost" onClick={() => goTo(0.5)}>
+                </MotionLink>
+                <Button variant="ghost" className="iso-btn iso-btn-ghost" onClick={() => goTo(0.5)}>
                   Entrer dans la coopérative
-                </button>
+                </Button>
               </div>
               <p className="iso-hint">Faites défiler pour traverser le décor.</p>
             </div>

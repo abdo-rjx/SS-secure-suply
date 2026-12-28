@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import type { Html5Qrcode } from "html5-qrcode";
+import { MotionLink } from "../components/Motion";
 import {
   ApiError,
   apiRequest,
@@ -205,6 +207,7 @@ function BusinessLine({ title, business }: { title: string; business: PublicBusi
 }
 
 function HistoryTimeline({ history }: { history: HistoryEntry[] }) {
+  const reduce = useReducedMotion();
   if (history.length === 0) {
     return (
       <EmptyState>
@@ -216,7 +219,14 @@ function HistoryTimeline({ history }: { history: HistoryEntry[] }) {
   return (
     <ol className="relative ml-1 border-l-2 border-ink/70 pl-5">
       {history.map((entry, index) => (
-        <li key={`${entry.tx_hash}-${entry.log_index}-${index}`} className="relative pb-5 last:pb-0">
+        <motion.li
+          key={`${entry.tx_hash}-${entry.log_index}-${index}`}
+          initial={reduce ? undefined : { opacity: 0, y: 14 }}
+          whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.35, delay: Math.min(index, 8) * 0.055, ease: [0.22, 1, 0.36, 1] }}
+          className="relative pb-5 last:pb-0"
+        >
           <span
             aria-hidden="true"
             className={`absolute -left-[1.78rem] top-1.5 h-3 w-3 rounded-full border-2 border-ink ${
@@ -238,7 +248,7 @@ function HistoryTimeline({ history }: { history: HistoryEntry[] }) {
               </p>
             </div>
           </div>
-        </li>
+        </motion.li>
       ))}
     </ol>
   );
@@ -482,12 +492,12 @@ export function VerificationPage({
                   </Button>
                 </>
               ) : (
-                <a
+                <MotionLink
                   href="/"
-                  className="inline-flex min-h-10 items-center whitespace-nowrap px-2 text-sm font-medium underline-offset-4 hover:underline"
+                  className="btn-ghost inline-flex min-h-10 items-center whitespace-nowrap border-2 border-transparent px-3 text-sm font-medium"
                 >
                   Espace acteur
-                </a>
+                </MotionLink>
               )}
               <ThemeToggle dark={dark} onToggle={onToggleTheme} />
             </div>
@@ -576,7 +586,12 @@ export function VerificationPage({
         {result && info ? (
           <div className="mt-10 space-y-10">
             {/* Result: readable in one second — big round stamp + plain sentence */}
-            <section className="grid gap-7 border-t-2 border-ink pt-8 md:grid-cols-[18rem_1fr] md:gap-10">
+            <motion.section
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="grid gap-7 border-t-2 border-ink pt-8 md:grid-cols-[18rem_1fr] md:gap-10"
+            >
               <div className="flex justify-center md:justify-start">
                 <div
                   role="img"
@@ -633,7 +648,7 @@ export function VerificationPage({
                   </p>
                 ) : null}
               </div>
-            </section>
+            </motion.section>
 
             <section className="grid gap-6 border-t-2 border-ink pt-8 lg:grid-cols-[16rem_1fr] lg:gap-10">
               <div>
@@ -653,7 +668,7 @@ export function VerificationPage({
 
             {result.result !== "UNKNOWN" ? (
               <section className="border-t-2 border-ink pt-8">
-                <SectionTitle hint="La connexion Google est optionnelle pour enregistrer un produit vérifié.">
+                <SectionTitle hint="La connexion est optionnelle pour enregistrer un produit vérifié.">
                   Enregistrer ce produit
                 </SectionTitle>
                 <Card className="max-w-2xl space-y-3">
@@ -668,8 +683,8 @@ export function VerificationPage({
                   ) : (
                     <>
                       <p className="max-w-[52ch] text-sm">
-                        Connectez-vous avec Google pour retrouver ce produit dans votre espace
-                        client. La vérification reste libre sans compte.
+                        Connectez-vous (e-mail, mot de passe ou Google) pour retrouver ce produit
+                        dans votre espace client. La vérification reste libre sans compte.
                       </p>
                       <GoogleSignInButton onLoggedIn={onLoggedIn} />
                     </>

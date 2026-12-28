@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiRequest, describeError, setCsrfToken, type ActorView, type MeResponse } from "../api";
 import { GOOGLE_CLIENT_ID, wandChainName } from "../config";
 import { ROLE_LABEL } from "../chain";
-import { Button, Card, Field, Input, Notice, Spinner, cx } from "../ui";
+import { Button, Card, Field, Input, Notice, Spinner, Tabs, cx } from "../ui";
 import { friendlyWalletError } from "../wallet-ui";
 import { ConnectWallet, useMetaMaskInstalled } from "../wallet-ui";
 import { useConnection, useSignMessage } from "wagmi";
@@ -30,6 +30,58 @@ export function BrandMark() {
   );
 }
 
+function useGoogleButton(
+  buttonRef: React.RefObject<HTMLDivElement | null>,
+  onCredential: (credential: string) => Promise<void> | void,
+  onMissing: () => void,
+  size: "medium" | "large",
+  width: number,
+) {
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
+    let cancelled = false;
+    let attempts = 0;
+    const boot = () => {
+      if (cancelled) return;
+      const google = window.google;
+      if (!google?.accounts?.id) {
+        if (attempts < 40) {
+          attempts += 1;
+          window.setTimeout(boot, 250);
+        }
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: (response) => {
+          if (!response.credential) {
+            onMissing();
+            return;
+          }
+          void onCredential(response.credential);
+        },
+      });
+      if (buttonRef.current) {
+        google.accounts.id.renderButton(buttonRef.current, {
+          theme: "outline",
+          size,
+          shape: "pill",
+          text: "signin_with",
+          locale: "fr",
+          width,
+        });
+      }
+    };
+    boot();
+    return () => {
+      cancelled = true;
+    };
+    // The callbacks are stable enough for the lifetime of the login page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size, width]);
+}
+
+/** Google is a second, optional login option. Hidden when GOOGLE_CLIENT_ID is empty. */
 export function GoogleSignInButton({
   onLoggedIn,
   onError,
@@ -41,78 +93,49 @@ export function GoogleSignInButton({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) return;
-    let cancelled = false;
-    let attempts = 0;
-    const boot = () => {
-      if (cancelled) return;
-      const google = window.google;
-      if (!google?.accounts?.id) {
-        if (attempts < 40) {
-          attempts += 1;
-          window.setTimeout(boot, 250);
-        }
-        return;
-      }
-      google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          if (!response.credential) {
-            const msg = "Google n'a pas renvoyé de jeton.";
-            setError(msg);
-            onError?.(msg);
-            return;
-          }
-          setBusy(true);
-          setError(null);
-          try {
-            const me = await apiRequest<MeResponse>("/api/auth/google", {
-              method: "POST",
-              body: { id_token: response.credential },
-            });
-            setCsrfToken(me.csrf_token);
-            onLoggedIn(me);
-          } catch (err) {
-            const msg = describeError(err);
-            setError(msg);
-            onError?.(msg);
-          } finally {
-            setBusy(false);
-          }
-        },
-      });
-      if (buttonRef.current) {
-        google.accounts.id.renderButton(buttonRef.current, {
-          theme: "outline",
-          size: "medium",
-          shape: "pill",
-          text: "signin_with",
-          locale: "fr",
-          width: 240,
+  useGoogleButton(
+    buttonRef,
+    async (credential) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const me = await apiRequest<MeResponse>("/api/auth/google", {
+          method: "POST",
+          body: { id_token: credential },
         });
+        setCsrfToken(me.csrf_token);
+        onLoggedIn(me);
+      } catch (err) {
+        const msg = describeError(err);
+        setError(msg);
+        onError?.(msg);
+      } finally {
+        setBusy(false);
       }
-    };
-    boot();
-    return () => {
-      cancelled = true;
-    };
-  }, [onLoggedIn, onError]);
+    },
+    () => {
+      const msg = "Google n'a pas renvoyé de jeton.";
+      setError(msg);
+      onError?.(msg);
+    },
+    "medium",
+    240,
+  );
 
+  if (!GOOGLE_CLIENT_ID) return null;
   return (
     <div>
-      {!GOOGLE_CLIENT_ID ? (
-        <Notice tone="warning">
-          La connexion Google n'est pas configurée (VITE_GOOGLE_CLIENT_ID).
-        </Notice>
-      ) : (
-        <div ref={buttonRef} className="flex justify-center" />
-      )}
+      <div ref={buttonRef} className="flex justify-center" />
       {busy ? <Spinner label="Connexion en cours…" /> : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
     </div>
   );
 }
+
+const AUTH_TABS = [
+  { value: "login", label: "Se connecter" },
+  { value: "signup", label: "Créer un compte" },
+];
 
 export function LoginPage({
   onLoggedIn,
@@ -122,92 +145,170 @@ export function LoginPage({
   onBack?: () => void;
 }) {
   const buttonRef = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) return;
-    let cancelled = false;
-    let attempts = 0;
-    const boot = () => {
-      if (cancelled) return;
-      const google = window.google;
-      if (!google?.accounts?.id) {
-        if (attempts < 40) {
-          attempts += 1;
-          window.setTimeout(boot, 250);
-        }
+  useGoogleButton(
+    buttonRef,
+    async (credential) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const me = await apiRequest<MeResponse>("/api/auth/google", {
+          method: "POST",
+          body: { id_token: credential },
+        });
+        setCsrfToken(me.csrf_token);
+        onLoggedIn(me);
+      } catch (err) {
+        setError(describeError(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    () => setError("Google n'a pas renvoyé de jeton."),
+    "large",
+    280,
+  );
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (mode === "signup") {
+      if (name.trim().length === 0) {
+        setError("Indiquez votre nom.");
         return;
       }
-      google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          if (!response.credential) {
-            setError("Google n'a pas renvoyé de jeton.");
-            return;
-          }
-          setBusy(true);
-          setError(null);
-          try {
-            const me = await apiRequest<MeResponse>("/api/auth/google", {
-              method: "POST",
-              body: { id_token: response.credential },
-            });
-            setCsrfToken(me.csrf_token);
-            onLoggedIn(me);
-          } catch (err) {
-            setError(describeError(err));
-          } finally {
-            setBusy(false);
-          }
-        },
-      });
-      if (buttonRef.current) {
-        google.accounts.id.renderButton(buttonRef.current, {
-          theme: "outline",
-          size: "large",
-          shape: "pill",
-          text: "signin_with",
-          locale: "fr",
-          width: 280,
-        });
+      if (password.length < 10) {
+        setError("Le mot de passe doit contenir au moins 10 caractères.");
+        return;
       }
-    };
-    boot();
-    return () => {
-      cancelled = true;
-    };
-  }, [onLoggedIn]);
+    }
+    if (!email.trim() || !password) {
+      setError("Indiquez votre e-mail et votre mot de passe.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const me =
+        mode === "login"
+          ? await apiRequest<MeResponse>("/api/auth/login", {
+              method: "POST",
+              body: { email, password },
+            })
+          : await apiRequest<MeResponse>("/api/auth/signup", {
+              method: "POST",
+              body: { name, email, password },
+            });
+      setCsrfToken(me.csrf_token);
+      onLoggedIn(me);
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function switchMode(next: string) {
+    setMode(next === "signup" ? "signup" : "login");
+    setError(null);
+    setPassword("");
+  }
 
   return (
     <main className="rise-in mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 p-5 sm:p-8">
-      <a href="/" aria-label="Accueil" className="self-start"><BrandMark /></a>
+      <a href="/" aria-label="Accueil" className="self-start">
+        <BrandMark />
+      </a>
       <div className="text-center">
-        <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Espace acteur</p>
+        <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">
+          Espace acteur
+        </p>
         <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
           Traçabilité de la coopérative au client
         </h1>
         <p className="mt-3 text-sm opacity-75">
-          Connectez-vous avec Google pour gérer vos produits, cartons et commandes.
+          Connectez-vous avec votre e-mail et votre mot de passe, ou créez un compte client.
         </p>
       </div>
       <Card className="space-y-4">
-        {!GOOGLE_CLIENT_ID ? (
-          <Notice tone="warning">
-            VITE_GOOGLE_CLIENT_ID n'est pas configuré. Ajoutez-le dans le fichier .env du
-            frontend pour activer la connexion Google.
-          </Notice>
-        ) : (
-          <div ref={buttonRef} className="flex justify-center" />
-        )}
+        <Tabs
+          ariaLabel="Se connecter ou créer un compte"
+          tabs={AUTH_TABS}
+          active={mode}
+          onChange={switchMode}
+        />
+        <form className="space-y-3" onSubmit={submit} noValidate>
+          {mode === "signup" ? (
+            <Field label="Nom" hint="Le nom affiché dans votre espace client.">
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                maxLength={120}
+                required
+                placeholder="Ex. Salma Bennani"
+              />
+            </Field>
+          ) : null}
+          <Field label="E-mail">
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+              placeholder="vous@example.com"
+            />
+          </Field>
+          <Field
+            label="Mot de passe"
+            hint={mode === "signup" ? "10 caractères minimum." : undefined}
+          >
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              minLength={mode === "signup" ? 10 : undefined}
+              required
+              placeholder="••••••••••"
+            />
+          </Field>
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <Button type="submit" loading={busy} className="w-full">
+            {mode === "login" ? "Se connecter" : "Créer mon compte"}
+          </Button>
+          {mode === "signup" ? (
+            <p className="text-xs opacity-70">
+              Un nouveau compte est un compte client simple. Pour vendre, transporter ou gérer
+              une coopérative, connectez-vous puis demandez un rôle d'acteur.
+            </p>
+          ) : null}
+        </form>
+        {GOOGLE_CLIENT_ID ? (
+          <div className="space-y-3 border-t border-ink/15 pt-3">
+            <p className="text-center text-xs uppercase tracking-[0.14em] opacity-60">
+              ou avec Google
+            </p>
+            <div ref={buttonRef} className="flex justify-center" />
+            <p className="text-center text-[11px] opacity-60">
+              Un compte Google et un compte par mot de passe avec le même e-mail ne sont jamais
+              fusionnés automatiquement.
+            </p>
+          </div>
+        ) : null}
         {busy ? <Spinner label="Connexion en cours…" /> : null}
-        {error ? <Notice tone="error">{error}</Notice> : null}
       </Card>
       <div className="flex flex-col items-center gap-2 text-center text-xs opacity-70">
         {onBack ? (
-          <button type="button" onClick={onBack} className="underline">
+          <Button type="button" variant="ghost" onClick={onBack}>
             Retour à l'accueil
-          </button>
+          </Button>
         ) : null}
         <p>Page publique de vérification : les visiteurs n'ont pas besoin de compte.</p>
       </div>
@@ -216,7 +317,7 @@ export function LoginPage({
 }
 
 function StepProgress({ step }: { step: 1 | 2 }) {
-  const steps = ["Portefeuille", "Rôle et activité"];
+  const steps = ["Activité", "Portefeuille"];
   return (
     <ol className="flex items-center gap-2 text-xs" aria-label={`Étape ${step} sur 2`}>
       {steps.map((label, index) => {
@@ -247,86 +348,6 @@ function StepProgress({ step }: { step: 1 | 2 }) {
   );
 }
 
-export function WalletLinkPage({
-  me,
-  onLinked,
-}: {
-  me: MeResponse;
-  onLinked: () => void;
-}) {
-  const installed = useMetaMaskInstalled();
-  const { address, status } = useConnection();
-  const { signMessageAsync } = useSignMessage();
-  const [step, setStep] = useState<"idle" | "nonce" | "signing" | "verifying">("idle");
-  const [error, setError] = useState<string | null>(null);
-
-  const busy = step !== "idle";
-
-  async function link() {
-    if (!address) return;
-    setError(null);
-    try {
-      setStep("nonce");
-      const nonce = await apiRequest<{ address: string; message: string }>("/api/wallet/nonce", {
-        method: "POST",
-        body: { address },
-      });
-      setStep("signing");
-      let signature: string;
-      try {
-        signature = await signMessageAsync({ message: nonce.message });
-      } catch (err: any) {
-        throw new Error(friendlyWalletError(err));
-      }
-      setStep("verifying");
-      await apiRequest("/api/wallet/verify", {
-        method: "POST",
-        body: { address, signature },
-      });
-      onLinked();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : describeError(err));
-    } finally {
-      setStep("idle");
-    }
-  }
-
-  return (
-    <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
-      <div>
-        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
-        <StepProgress step={1} />
-        <h1 className="mt-2 font-serif text-3xl font-semibold">Lier votre portefeuille</h1>
-        <p className="mt-2 text-sm opacity-75">
-          Bonjour {me.user.name ?? me.user.email}. Connectez MetaMask, puis signez le message
-          à usage unique pour lier ce portefeuille à votre compte.
-        </p>
-      </div>
-      <Card className="space-y-4">
-        <ConnectWallet />
-        {!installed ? null : (
-          <div className="space-y-2">
-            <Button onClick={link} loading={busy} disabled={status !== "connected" || !address}>
-              {step === "nonce"
-                ? "Préparation du message…"
-                : step === "signing"
-                  ? "Signature en attente…"
-                  : step === "verifying"
-                    ? "Vérification…"
-                    : "Signer et lier mon portefeuille"}
-            </Button>
-            <p className="text-xs opacity-70">
-              Réseau attendu : {wandChainName()}. Le portefeuille ne peut être lié qu'une seule
-              fois.
-            </p>
-          </div>
-        )}
-        {error ? <Notice tone="error">{error}</Notice> : null}
-      </Card>
-    </main>
-  );
-}
-
 const ROLE_CHOICES = [
   {
     value: "cooperative",
@@ -345,22 +366,72 @@ const ROLE_CHOICES = [
   },
 ] as const;
 
+/**
+ * Actor onboarding: business name and role first, then MetaMask connection and
+ * signature of the one-time EIP-4361 message, then admin approval.
+ */
 export function OnboardingPage({
   me,
+  onLinked,
   onApplied,
 }: {
   me: MeResponse;
+  onLinked: () => void;
   onApplied: () => void;
 }) {
+  const installed = useMetaMaskInstalled();
+  const { address, status } = useConnection();
+  const { signMessageAsync } = useSignMessage();
   const [role, setRole] = useState<(typeof ROLE_CHOICES)[number]["value"] | "">("");
   const [businessName, setBusinessName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkStep, setLinkStep] = useState<"idle" | "nonce" | "signing" | "verifying">("idle");
+  const walletAddress = me.user.wallet_address;
+  const linked = Boolean(walletAddress);
+  const linking = linkStep !== "idle";
+
+  async function linkWallet() {
+    if (!address) return;
+    setError(null);
+    try {
+      setLinkStep("nonce");
+      const nonce = await apiRequest<{ address: string; message: string }>("/api/wallet/nonce", {
+        method: "POST",
+        body: { address },
+      });
+      setLinkStep("signing");
+      let signature: string;
+      try {
+        signature = await signMessageAsync({ message: nonce.message });
+      } catch (err: any) {
+        throw new Error(friendlyWalletError(err));
+      }
+      setLinkStep("verifying");
+      await apiRequest("/api/wallet/verify", {
+        method: "POST",
+        body: { address, signature },
+      });
+      onLinked();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : describeError(err));
+    } finally {
+      setLinkStep("idle");
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!role) {
       setError("Choisissez votre rôle.");
+      return;
+    }
+    if (businessName.trim().length === 0) {
+      setError("Indiquez le nom de votre activité.");
+      return;
+    }
+    if (!walletAddress) {
+      setError("Liez d'abord votre portefeuille MetaMask.");
       return;
     }
     setBusy(true);
@@ -381,11 +452,16 @@ export function OnboardingPage({
   return (
     <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
       <div>
-        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
-        <StepProgress step={2} />
-        <h1 className="mt-2 font-serif text-3xl font-semibold">S'identifier comme</h1>
+        <a href="/" aria-label="Accueil" className="mb-4 inline-flex">
+          <BrandMark />
+        </a>
+        <StepProgress step={linked ? 2 : 1} />
+        <h1 className="mt-2 font-serif text-3xl font-semibold">
+          S'identifier comme coopérative, transporteur ou vendeur
+        </h1>
         <p className="mt-2 text-sm opacity-75">
-          Portefeuille lié : <span className="font-mono text-xs">{me.user.wallet_address}</span>
+          Indiquez votre activité, connectez MetaMask et signez le message à usage unique. Votre
+          dossier reste en attente jusqu'à l'approbation de l'administrateur.
         </p>
       </div>
       <Card>
@@ -396,10 +472,10 @@ export function OnboardingPage({
               {ROLE_CHOICES.map((choice) => (
                 <label
                   key={choice.value}
-                  className={`cursor-pointer  border p-3 text-sm transition ${
+                  className={`cursor-pointer rounded-xl border p-3 text-sm transition ${
                     role === choice.value
-                      ? "border-accent bg-accent/10"
-                      : "border-ink/20 "
+                      ? "border-accent bg-accent/10 shadow-[0_10px_20px_-16px_var(--accent)]"
+                      : "border-ink/20 hover:border-ink/40"
                   }`}
                 >
                   <input
@@ -425,13 +501,51 @@ export function OnboardingPage({
               placeholder="Ex. Coopérative Atlas"
             />
           </Field>
+
+          <div className="space-y-3 border-t border-ink/15 pt-4">
+            <p className="text-sm font-medium">Portefeuille MetaMask</p>
+            {linked ? (
+              <Notice tone="success">
+                Portefeuille lié :{" "}
+                <span className="break-all font-mono text-xs">{walletAddress}</span>
+              </Notice>
+            ) : (
+              <>
+                <ConnectWallet />
+                {installed ? (
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={linkWallet}
+                      loading={linking}
+                      disabled={status !== "connected" || !address}
+                    >
+                      {linkStep === "nonce"
+                        ? "Préparation du message…"
+                        : linkStep === "signing"
+                          ? "Signature en attente…"
+                          : linkStep === "verifying"
+                            ? "Vérification…"
+                            : "Signer et lier mon portefeuille"}
+                    </Button>
+                    <p className="text-xs opacity-70">
+                      Réseau attendu : {wandChainName()}. Le portefeuille ne peut être lié qu'une
+                      seule fois.
+                    </p>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+
           {error ? <Notice tone="error">{error}</Notice> : null}
-          <Button type="submit" loading={busy}>
+          <Button type="submit" loading={busy} disabled={!linked || linking}>
             Envoyer ma demande
           </Button>
           <p className="text-xs opacity-70">
-            Votre dossier reste en attente jusqu'à l'approbation de l'administrateur. Il devra
-            envoyer la transaction de rôle depuis son propre portefeuille.
+            L'administrateur approuve votre dossier en envoyant la transaction de rôle depuis son
+            propre portefeuille.
           </p>
         </form>
       </Card>
@@ -457,8 +571,12 @@ export function StatusPage({
   return (
     <main className="rise-in mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-5 p-5 sm:p-8">
       <div>
-        <a href="/" aria-label="Accueil" className="mb-4 inline-flex"><BrandMark /></a>
-        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">Statut du dossier</p>
+        <a href="/" aria-label="Accueil" className="mb-4 inline-flex">
+          <BrandMark />
+        </a>
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-accent">
+          Statut du dossier
+        </p>
         <h1 className="mt-1 font-serif text-3xl font-semibold">{actor.business_name}</h1>
       </div>
       <Card className="space-y-4">
@@ -488,7 +606,14 @@ export function StatusPage({
           <div>
             <dt className="opacity-60">Statut</dt>
             <dd className="font-medium">
-              {{ pending: "En attente", approved: "Approuvé", rejected: "Refusé", suspended: "Suspendu" }[actor.status] ?? actor.status}
+              {
+                {
+                  pending: "En attente",
+                  approved: "Approuvé",
+                  rejected: "Refusé",
+                  suspended: "Suspendu",
+                }[actor.status] ?? actor.status
+              }
             </dd>
           </div>
           <div>

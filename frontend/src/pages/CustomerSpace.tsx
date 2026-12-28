@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest, describeError, formatDate, type MeResponse, type SavedProduct } from "../api";
+import { motion, useReducedMotion } from "motion/react";
 import { Button, Card, EmptyState, Notice, SectionTitle, Spinner, shortHex } from "../ui";
+import { MotionLink } from "../components/Motion";
 
 export function CustomerSpace({
   me,
@@ -9,6 +11,7 @@ export function CustomerSpace({
   me: MeResponse;
   onStartOnboarding: () => void;
 }) {
+  const reduce = useReducedMotion();
   const [items, setItems] = useState<SavedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,12 +49,12 @@ export function CustomerSpace({
         <SectionTitle hint="La vérification publique ne demande aucun compte. Connectez-vous pour enregistrer un produit vérifié.">
           Vérifier un produit
         </SectionTitle>
-        <a
+        <MotionLink
           href="/verifier"
-          className="inline-flex min-h-10 items-center justify-center border-2 border-ink bg-ink px-4 py-2 text-sm font-medium text-paper"
+          className="btn-primary inline-flex min-h-11 items-center justify-center border-2 border-ink bg-ink px-5 py-2 text-sm font-medium text-paper"
         >
           Ouvrir la page de vérification
-        </a>
+        </MotionLink>
       </Card>
 
       <section>
@@ -74,10 +77,13 @@ export function CustomerSpace({
           </EmptyState>
         ) : (
           <ul className="space-y-2">
-            {items.map((item) => (
-              <li
+            {items.map((item, index) => (
+              <motion.li
                 key={item.id}
-                className="border border-ink/15 bg-card p-3 text-sm"
+                initial={reduce ? undefined : { opacity: 0, y: 12 }}
+                animate={reduce ? undefined : { opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: Math.min(index, 8) * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                className="rounded-2xl border border-ink/15 bg-card p-3 text-sm shadow-[0_12px_26px_-22px_rgba(31,28,24,0.5)]"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-medium">
@@ -88,7 +94,7 @@ export function CustomerSpace({
                 <p className="mt-1 break-all font-mono text-[11px] opacity-70">
                   Hash du code : {shortHex(item.code_hash, 10)}
                 </p>
-              </li>
+              </motion.li>
             ))}
           </ul>
         )}
@@ -102,7 +108,9 @@ export function CustomerSpace({
           Créez un dossier d'acteur : liez votre portefeuille MetaMask, signez le message, puis
           attendez l'approbation de l'administrateur.
         </p>
-        <Button onClick={onStartOnboarding}>Inscrire mon activité</Button>
+        <Button onClick={onStartOnboarding}>
+          S'identifier comme coopérative, transporteur ou vendeur
+        </Button>
       </Card>
     </div>
   );

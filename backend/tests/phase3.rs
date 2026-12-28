@@ -32,6 +32,7 @@ fn unit(carton_id: u64, owner: &str, exists: bool, sold: bool) -> UnitInfo {
 fn carton(id: u64, origin: &str, owner: &str, state: u8, activated: bool) -> CartonInfo {
     CartonInfo {
         id,
+        product_hash: String::new(),
         origin: origin.to_string(),
         owner: owner.to_string(),
         state,

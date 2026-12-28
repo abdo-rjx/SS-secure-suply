@@ -295,6 +295,26 @@ définit `APP_ENV=development`.
 
 ## 2. Comptes de test et scripts
 
+### Connexion par mot de passe (hors mode démo)
+
+- La page « Espace acteur » propose « Se connecter » et « Créer un compte » (nom, e-mail,
+  mot de passe d'au moins 10 caractères). Les mots de passe sont hachés avec Argon2id ; les
+  sessions et le CSRF sont les mêmes que pour Google. Un compte créé est un client simple.
+- `GOOGLE_CLIENT_ID` est optionnel : vide, le bouton Google est masqué et tout fonctionne
+  avec les mots de passe. Un compte mot de passe et un compte Google ne sont jamais fusionnés
+  automatiquement (message clair dans les deux sens).
+- L'administrateur n'est jamais créé par la page d'inscription (`ADMIN_EMAIL` y est refusé).
+  Depuis le terminal : `bash scripts/create-admin.sh` (mot de passe saisi masqué, ou
+  `--password-stdin` pour un script). Pour changer un mot de passe :
+  `bash scripts/reset-password.sh email@example.com` (déconnecte toutes les sessions).
+- `bash scripts/seed-real.sh` remplit la base normale (aucun bandeau ni panneau démo) :
+  crée l'admin avec `create-admin.sh`, 2 coopératives, 2 transporteurs, 2 vendeurs et
+  2 clients avec des e-mails `@example.com`, 4 produits (huile d'argan, safran, miel, huile
+  d'olive), des cartons et des ordres dans tous les états, 2 unités vendues, un litige, et
+  vérifie les codes. Tout passe par la vraie API et de vraies transactions Anvil. Il écrit
+  `.dev/ACCOUNTS.md` (ignoré par git) : e-mails, mots de passe aléatoires, rôles, comptes
+  Anvil à importer dans MetaMask et codes avec résultat attendu.
+
 Comptes Anvil par défaut (clés publiques locales, jamais pour Sepolia) :
 
 | Rôle | Compte Anvil | Adresse | Email de démo |
@@ -338,6 +358,29 @@ DATABASE_URL=postgres://postgres@127.0.0.1:55432/trace_ui bash scripts/e2e-ui.sh
   Les captures (360 px et bureau, clair et sombre) sont écrites dans `docs/screenshots/`
   (ignoré par git). Les captures de référence sont dans `docs/images/`.
 
+- `scripts/demo-mode.sh` lance un **MODE DÉMO** local complet, sans Google Client ID et sans
+  MetaMask : base PostgreSQL, Anvil, contrat, JWKS de test, signeur de jetons local
+  (127.0.0.1 seulement), backend inchangé et frontend avec panneau « Démo ». Tout est stocké
+  dans `.demo/` (ports 5174, 8081, 8546, 55433) ; `.dev/` et `.env` ne sont pas touchés.
+  Le seed crée 13 comptes `@demo.test` et des données fictives par la vraie API et de vraies
+  transactions, puis écrit `.demo/CODES.html` (codes, QR, résultat attendu).
+  Refus si `APP_ENV=production` ou si l'identifiant de chaîne n'est pas 31337.
+
+```bash
+bash scripts/demo-mode.sh            # démarre et remplit les données
+bash scripts/demo-mode.sh --reset    # repart de zéro
+```
+
+  Guide pas à pas (10 minutes, en français) : [`docs/DEMO_GUIDE.md`](docs/DEMO_GUIDE.md).
+  Parcours guidé automatisé (optionnel, sur un mode démo frais) :
+
+```bash
+cd frontend && E2E_DEMO_URL=http://localhost:5174 npx playwright test demo.spec.ts
+```
+
+  Le test `e2e/prod-build.spec.ts` reconstruit le frontend sans mode démo et vérifie que
+  `dist/` ne contient ni panneau Démo, ni clé de test, ni portefeuille de test.
+
 ## 3. Tests
 
 ```bash
@@ -347,9 +390,13 @@ cd ../backend && DATABASE_URL=postgres://postgres@127.0.0.1:55432/traceability c
 cd ../frontend && npm run build
 ```
 
-Attendu : 195 tests Foundry, 50 tests backend (13 unitaires + 17 api + 10 phase3 + 4 phase4
-+ 6 phase5), build frontend sans erreur (avertissement de taille de chunk Vite seulement), et
-9 tests Playwright avec `scripts/e2e-ui.sh`.
+Attendu : 195 tests Foundry, 64 tests backend (17 unitaires + 17 api + 10 passwords + 10 phase3
++ 4 phase4 + 6 phase5), build frontend sans erreur (avertissement de taille de chunk Vite
+seulement), et 10 tests Playwright avec `scripts/e2e-ui.sh` (dont le test du build de production ;
+les 5 tests du mode démo sont ignorés sans `E2E_DEMO_URL`). Les tests `password-login.spec.ts`
+se lancent avec `E2E_REAL_ACCOUNTS=.dev/seed-real-accounts.json` après `bash scripts/seed-real.sh`.
+Le guide professeur `docs/GUIDE_PROF.md` est vérifié de bout en bout par `scripts/e2e-guide.sh`
+(site normal isolé, base vide, seed réel, Playwright `frontend/e2e/prof-guide.spec.ts`).
 
 ## 4. Structure
 
@@ -360,8 +407,8 @@ frontend/   React : accueil, vérifieur, connexion/inscription, admin et tableau
 frontend/e2e/  tests Playwright, faux portefeuille, faux script Google, serveur JWKS de test
 frontend/public/  logo.svg (création du projet) et photos réelles créditées
 docs/       SPEC, PROGRESS, DECISIONS, SECURITY, CREDITS, DESIGN_DIRECTIONS, DEPLOY_SEPOLIA,
-            TEST_GUIDE, RESULTS, images/, mockups/, screenshots/
-scripts/    dev.sh, reset.sh, seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh
+            TEST_GUIDE, DEMO_GUIDE, RESULTS, images/, mockups/, screenshots/
+scripts/    dev.sh, reset.sh, seed.sh, demo.sh, e2e-anvil.sh, e2e-ui.sh, demo-mode.sh, demo/
 ```
 
 ## 5. Sécurité et limites

@@ -6,7 +6,7 @@
 #   starts both. Ctrl+C stops everything cleanly. Data is kept between restarts.
 #   scripts/reset.sh starts from zero.
 #
-# .env only needs GOOGLE_CLIENT_ID and ADMIN_EMAIL.
+# .env only needs ADMIN_EMAIL. GOOGLE_CLIENT_ID is optional (empty = Google hidden).
 set -euo pipefail
 export PATH="$HOME/.foundry/bin:$PATH"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -41,23 +41,26 @@ if [ "$MISSING_TOOLS" -ne 0 ]; then
 fi
 
 # ---------------------------------------------------------------- 2. .env
-[ -f "$ROOT/.env" ] || die "Missing file .env. Run: cp .env.example .env, then fill GOOGLE_CLIENT_ID and ADMIN_EMAIL in .env."
+[ -f "$ROOT/.env" ] || die "Missing file .env. Run: cp .env.example .env, then fill ADMIN_EMAIL (and GOOGLE_CLIENT_ID if you use Google) in .env."
 set +e
 # shellcheck disable=SC1091
 source "$ROOT/.env"
 ENV_EXIT=$?
 set -e
 [ "$ENV_EXIT" -eq 0 ] || die "Cannot read .env. Fix the syntax errors in .env (lines are KEY=value)."
-[ -n "${GOOGLE_CLIENT_ID:-}" ] || die "GOOGLE_CLIENT_ID is empty in .env. Put your Google OAuth client ID there (see docs/TEST_GUIDE.md)."
-[ -n "${ADMIN_EMAIL:-}" ] || die "ADMIN_EMAIL is empty in .env. Put the Google email of the admin account there."
+[ -n "${ADMIN_EMAIL:-}" ] || die "ADMIN_EMAIL is empty in .env. Put the email of the admin account there."
 case "$ADMIN_EMAIL" in
   *@*.*) ;;
   *) die "ADMIN_EMAIL in .env is not a valid email: $ADMIN_EMAIL" ;;
 esac
-case "$GOOGLE_CLIENT_ID" in
-  *.apps.googleusercontent.com) ;;
-  *) printf 'WARNING: GOOGLE_CLIENT_ID does not end with .apps.googleusercontent.com. Google sign-in may fail.\n' >&2 ;;
-esac
+if [ -n "${GOOGLE_CLIENT_ID:-}" ]; then
+  case "$GOOGLE_CLIENT_ID" in
+    *.apps.googleusercontent.com) ;;
+    *) printf 'WARNING: GOOGLE_CLIENT_ID does not end with .apps.googleusercontent.com. Google sign-in may fail.\n' >&2 ;;
+  esac
+else
+  printf 'Google sign-in is disabled (GOOGLE_CLIENT_ID is empty). Password login works.\n'
+fi
 
 RPC_PORT="${RPC_PORT:-8545}"
 API_PORT="${API_PORT:-8080}"
@@ -196,7 +199,7 @@ printf '  Building the backend (fast when nothing changed)...\n'
 (cd "$ROOT/backend" && cargo build --quiet) || die "cargo build failed in backend/."
 check_port "backend API" "$API_PORT" "API_PORT"
 env DATABASE_URL="$DATABASE_URL" \
-  GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+  GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}" \
   ADMIN_EMAIL="$ADMIN_EMAIL" \
   APP_ENV=development \
   RPC_URL="$RPC_URL" \
@@ -227,7 +230,7 @@ check_port "frontend" "$WEB_PORT" "WEB_PORT"
   VITE_RPC_URL="$RPC_URL" \
   VITE_CHAIN_ID=31337 \
   VITE_CONTRACT_ADDRESS="$CONTRACT_ADDRESS" \
-  VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
+  VITE_GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}" \
   VITE_SITE_URL="$WEB_URL" \
   ./node_modules/.bin/vite --host localhost --port "$WEB_PORT" --strictPort) \
   >"$LOG_DIR/frontend.log" 2>&1 &

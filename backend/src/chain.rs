@@ -46,6 +46,7 @@ pub struct UnitInfo {
 #[derive(Debug, Clone)]
 pub struct CartonInfo {
     pub id: u64,
+    pub product_hash: String,
     pub origin: String,
     pub owner: String,
     pub state: u8,
@@ -218,6 +219,8 @@ pub trait ChainClient: Send + Sync {
     fn history_logs(&self, from_block: u64, to_block: u64) -> BoxFut<'_, Result<Vec<ChainLog>, ChainError>>;
     fn unit_info(&self, code_hash: String) -> BoxFut<'_, Result<UnitInfo, ChainError>>;
     fn carton_info(&self, carton_id: u64) -> BoxFut<'_, Result<Option<CartonInfo>, ChainError>>;
+    /// True when at least one carton on chain references this product hash.
+    fn product_used(&self, product_hash: String) -> BoxFut<'_, Result<bool, ChainError>>;
 }
 
 /// JSON-RPC client over HTTP using the project's existing `reqwest`.
@@ -439,11 +442,50 @@ impl ChainClient for RpcChain {
             }
             Ok(Some(CartonInfo {
                 id,
+                product_hash: format!("0x{}", hex::encode(&w[1])),
                 origin: word_address(&w[2]),
                 owner: word_address(&w[3]),
                 state: word_u64(&w[4]) as u8,
                 activated: word_bool(&w[5]),
             }))
+        })
+    }
+
+    fn product_used(&self, product_hash: String) -> BoxFut<'_, Result<bool, ChainError>> {
+        Box::pin(async move {
+            let wanted = product_hash.trim().to_ascii_lowercase();
+            let wanted = if wanted.starts_with("0x") {
+                wanted
+            } else {
+                format!("0x{wanted}")
+            };
+            let res = self.eth_call(&format!("0x{}", selector("cartonCount()"))).await?;
+            let count = if res == "0x" || res.is_empty() {
+                0
+            } else {
+                let w = words(&res)?;
+                if w.is_empty() {
+                    0
+                } else {
+                    word_u64(&w[0])
+                }
+            };
+            for id in 1..=count {
+                let data = format!("0x{}{:064x}", selector("cartons(uint256)"), id);
+                let raw = self.eth_call(&data).await?;
+                if raw == "0x" || raw.is_empty() {
+                    continue;
+                }
+                let w = words(&raw)?;
+                if w.len() < 2 {
+                    continue;
+                }
+                let hash = format!("0x{}", hex::encode(&w[1]));
+                if hash.eq_ignore_ascii_case(&wanted) {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
         })
     }
 }

@@ -20,6 +20,7 @@ pub struct Config {
     pub verify_sold_threshold: i64,
     pub verify_any_threshold: i64,
     pub verify_rate_limit: u32,
+    pub auth_rate_limit: u32,
     pub indexer_start_block: u64,
     pub indexer_poll_interval_ms: u64,
     pub indexer_batch_size: u64,
@@ -28,8 +29,12 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Result<Self, String> {
         let database_url = required("DATABASE_URL")?;
-        let google_client_id = required("GOOGLE_CLIENT_ID")?;
-        let admin_email = required("ADMIN_EMAIL")?.to_lowercase();
+        // Google sign-in is optional. When empty, the Google route refuses logins
+        // and the frontend hides the Google button.
+        let google_client_id = env::var("GOOGLE_CLIENT_ID")
+            .map(|v| v.trim().to_string())
+            .unwrap_or_default();
+        let admin_email = required("ADMIN_EMAIL")?.trim().to_lowercase();
         let app_env = resolve_app_env(env::var("APP_ENV").ok().as_deref());
         let google_jwks_url = resolve_jwks_url(env::var("GOOGLE_JWKS_URL").ok().as_deref());
         validate_jwks_url(&app_env, &google_jwks_url)?;
@@ -61,6 +66,7 @@ impl Config {
         let verify_sold_threshold = env_number("VERIFY_SOLD_THRESHOLD", 3, 1)?;
         let verify_any_threshold = env_number("VERIFY_ANY_THRESHOLD", 20, 1)?;
         let verify_rate_limit = env_number("VERIFY_RATE_LIMIT", 30, 1)? as u32;
+        let auth_rate_limit = env_number("AUTH_RATE_LIMIT", 10, 1)? as u32;
         let indexer_start_block = env_number("INDEXER_START_BLOCK", 0, 0)? as u64;
         let indexer_poll_interval_ms = env_number("INDEXER_POLL_INTERVAL_MS", 2000, 1)? as u64;
         let indexer_batch_size = env_number("INDEXER_BATCH_SIZE", 500, 1)? as u64;
@@ -78,6 +84,7 @@ impl Config {
             verify_sold_threshold,
             verify_any_threshold,
             verify_rate_limit,
+            auth_rate_limit,
             indexer_start_block,
             indexer_poll_interval_ms,
             indexer_batch_size,

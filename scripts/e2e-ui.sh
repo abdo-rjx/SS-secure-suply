@@ -92,7 +92,7 @@ say "3. Start the frontend dev server on port $WEB_PORT"
   VITE_CONTRACT_ADDRESS="$CONTRACT_ADDRESS" \
   VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" \
   VITE_SITE_URL="$WEB_URL" \
-  ./node_modules/.bin/vite --host localhost --port "$WEB_PORT" --strictPort) \
+  ./node_modules/.bin/vite --host localhost --port "$WEB_PORT" --strictPort --bypass-lock) \
   >/tmp/e2e-ui-frontend.log 2>&1 &
 FRONTEND_PID=$!
 for i in $(seq 1 80); do
