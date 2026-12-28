@@ -4,8 +4,10 @@ Démonstration locale pour le professeur : comptes fictifs, données fictives, a
 aucun MetaMask, aucun déploiement. Toutes les données sont créées par la vraie API et par de
 vraies transactions sur la chaîne locale Anvil. Le backend n'a aucune route spéciale.
 
-> **MODE DÉMO — données fictives.** Tous les emails finissent par `@demo.test` et tous les noms
-> contiennent « démo ».
+> **MODE DÉMO — données fictives.** Tous les emails finissent par `@demo.test`. Les comptes
+> historiques contiennent « démo » dans leur nom ; les nouveaux acteurs (Coopérative Tafdna,
+> Coopérative Aït Baamrane, Atlas Fret Express, Souss Logistique, Boutique Argana, Maison des
+> Épices) ont des noms qui ressemblent à de vrais noms, mais ils sont eux aussi 100 % fictifs.
 
 ## 1. Avant de commencer (30 s)
 
@@ -15,9 +17,14 @@ bash scripts/demo-mode.sh --reset    # repart de zéro (.demo/ est effacé, .dev
 ```
 
 - Application : <http://localhost:5174>
+- Comptes et liens directs (connexion en un clic + liens de vérification) : `.demo/LIENS.html`
 - Codes à tester (QR + résultat attendu) : `.demo/CODES.html` (généré par le seed, ignoré par git)
 - Comptes : `.demo/demo-accounts.json` (généré par le seed)
 - Guide : `docs/DEMO_GUIDE.md`
+
+> Lien de connexion directe : `http://localhost:5174/?demo=<clé>` (par exemple `?demo=coop4`)
+> connecte le compte et son portefeuille Anvil, comme un clic dans le panneau « Démo ». Tous les
+> liens sont listés dans `.demo/LIENS.html`.
 - Arrêt : `Ctrl+C` dans le terminal du script.
 
 Le mode démo utilise ses propres ports (web 5174, API 8081, Anvil 8546, PostgreSQL 55433) et son
@@ -36,21 +43,31 @@ Un clic vous connecte comme cette personne **et** branche le portefeuille Anvil 
 
 **MODE DÉMO — données fictives**
 
-| Compte (nom affiché) | Rôle | Email | Identifiant | Portefeuille |
-| --- | --- | --- | --- | --- |
-| Admin démo | Administrateur | admin@demo.test | — | 0xf39F…2266 |
-| Coopérative Argan démo | Coopérative | coop1@demo.test | COOP-001 | 0x7099…79C8 |
-| Coopérative Safran démo | Coopérative | coop2@demo.test | COOP-002 | 0x15d3…6A65 |
-| Coopérative Miel démo | Coopérative | coop3@demo.test | COOP-003 | 0x9965…A4dc |
-| Transport Atlas démo | Transporteur | trn1@demo.test | TRN-001 | 0x3C44…93BC |
-| Transport Rapide démo | Transporteur | trn2@demo.test | TRN-002 | 0x976E…0aa9 |
-| Boutique Argan démo | Vendeur | sel1@demo.test | SEL-001 | 0x90F7…b906 |
-| Boutique Épices démo | Vendeur | sel2@demo.test | SEL-002 | 0x14dC…9955 |
-| Boutique Miel démo | Vendeur | sel3@demo.test | SEL-003 | 0x2361…1E8f |
-| Boutique suspendue démo | Vendeur (suspendu) | sel-suspendu@demo.test | SEL-004 | 0xFABB…694a |
-| Client Un démo | Client | client1@demo.test | — | 0xa0Ee…9720 |
-| Client Deux démo | Client | client2@demo.test | — | 0xBcd4…4096 |
-| Coopérative en attente démo | Coopérative (en attente) | coop-en-attente@demo.test | — | 0x71bE…5788 |
+Chaque compte a aussi un **vrai mot de passe** (Argon2id) : bouton **Espace acteur** →
+**Se connecter** → e-mail + mot de passe. Les mêmes informations sont dans `.demo/LIENS.html`
+(colonne « Mot de passe ») et `.demo/demo-accounts.json`.
+
+| Compte (nom affiché) | Rôle | Email | Mot de passe | Identifiant | Portefeuille |
+| --- | --- | --- | --- | --- | --- |
+| Admin démo | Administrateur | admin@demo.test | `DemoAdmin-2026` | — | 0xf39F…2266 |
+| Coopérative Argan démo | Coopérative | coop1@demo.test | `DemoCoop1-2026` | COOP-001 | 0x7099…79C8 |
+| Coopérative Safran démo | Coopérative | coop2@demo.test | `DemoCoop2-2026` | COOP-002 | 0x15d3…6A65 |
+| Coopérative Miel démo | Coopérative | coop3@demo.test | `DemoCoop3-2026` | COOP-003 | 0x9965…A4dc |
+| Transport Atlas démo | Transporteur | trn1@demo.test | `DemoTrn1-2026` | TRN-001 | 0x3C44…93BC |
+| Transport Rapide démo | Transporteur | trn2@demo.test | `DemoTrn2-2026` | TRN-002 | 0x976E…0aa9 |
+| Boutique Argan démo | Vendeur | sel1@demo.test | `DemoSel1-2026` | SEL-001 | 0x90F7…b906 |
+| Boutique Épices démo | Vendeur | sel2@demo.test | `DemoSel2-2026` | SEL-002 | 0x14dC…9955 |
+| Boutique Miel démo | Vendeur | sel3@demo.test | `DemoSel3-2026` | SEL-003 | 0x2361…1E8f |
+| Boutique suspendue démo | Vendeur (suspendu) | sel-suspendu@demo.test | `DemoSel4-2026` | SEL-004 | 0xFABB…694a |
+| Client Un démo | Client | client1@demo.test | `DemoClient1-2026` | — | 0xa0Ee…9720 |
+| Client Deux démo | Client | client2@demo.test | `DemoClient2-2026` | — | 0xBcd4…4096 |
+| Coopérative en attente démo | Coopérative (en attente) | coop-en-attente@demo.test | `DemoCoopAttente2026` | — | 0x71bE…5788 |
+| Coopérative Tafdna | Coopérative | tafdna@demo.test | `TafdnaDemo-2026` | COOP-004 | 0x1Cbd…C9Ec |
+| Coopérative Aït Baamrane | Coopérative | ait-baamrane@demo.test | `BaamraneDemo-2026` | COOP-005 | 0xdF3e…7097 |
+| Atlas Fret Express | Transporteur | atlas-fret@demo.test | `AtlasFret-2026` | TRN-003 | 0xcd3B…ce71 |
+| Souss Logistique | Transporteur | souss-logistique@demo.test | `SoussLogi-2026` | TRN-004 | 0x2546…Ec30 |
+| Boutique Argana | Vendeur | argana@demo.test | `ArganaDemo-2026` | SEL-005 | 0xbDA5…197E |
+| Maison des Épices | Vendeur | maison-epices@demo.test | `EpicesDemo-2026` | SEL-006 | 0xdD2F…44C0 |
 
 Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau Démo.
 
@@ -61,7 +78,7 @@ Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau 
 1. Ouvrez <http://localhost:5174>.
 2. **Attendu :** la bannière « MODE DÉMO — données fictives » en haut, le bouton « Démo » en bas
    à droite, la page d'accueil publique (histoire 3D, registre en direct avec les vrais chiffres
-   lus sur la chaîne : 9 ordres, 10 cartons).
+   lus sur la chaîne : 16 ordres, 21 cartons).
 
 ### Étape 2 — Administrateur : demandes en attente et suspendues (1 min)
 
@@ -69,15 +86,19 @@ Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau 
 2. **Attendu :** « Demandes et contrat », le portefeuille admin est déjà connecté, la demande
    « Coopérative en attente démo » apparaît dans « En attente ».
 3. Onglet **Suspendus** : « Boutique suspendue démo » (SEL-004) apparaît.
-4. Onglet **Tous** : les 8 acteurs approuvés (COOP-001 à 003, TRN-001/002, SEL-001 à 003) et
-   l'acteur suspendu. Le graphique « Ordres par état » montre les 9 états d'ordre.
+4. Onglet **Tous** : les 14 acteurs approuvés (COOP-001 à 005, TRN-001 à 004, SEL-001 à 003,
+   SEL-005, SEL-006) et l'acteur suspendu. Le graphique « Ordres par état » montre les 9 états
+   d'ordre. Les nouveaux acteurs (Coopérative Tafdna, Coopérative Aït Baamrane, Atlas Fret Express,
+   Souss Logistique, Boutique Argana, Maison des Épices) ont aussi produits, cartons et commandes.
 
 ### Étape 3 — Coopérative Argan démo : produits, cartons, alertes (1 min)
 
 1. Cliquez **Démo**, puis **Coopérative Argan démo**.
 2. **Attendu :** le tableau de bord s'ouvre sans clic MetaMask (portefeuille 0x7099…79C8 déjà
-   branché). Fiches produits : « Huile d'argan démo » et « Huile d'olive démo ».
-3. Cartons : argan en stock, réservé, ouvert, bloqué (litige) ; compteurs et graphiques.
+   branché). Fiches produits : « Huile d'argan démo », « Huile d'olive démo », « Savon noir démo »
+   et « Huile de figue de barbarie démo ».
+3. Cartons : argan en stock, réservé, ouvert ; savon noir en stock ; figue de barbarie bloquée
+   (litige) ; compteurs et graphiques.
 4. Section **Signalements et alertes** :
    - **Signalements clients (1)** : « Code vu sur deux bouteilles différentes (signalement démo). »
    - **Alertes anti-copie (1)** : « Unité vendue vérifiée trop de fois ».
@@ -109,8 +130,8 @@ Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau 
 2. **Attendu :** la commande **#1 « Demandée »** de Boutique Épices démo (carton de safran en stock).
 3. Cochez le carton proposé, cliquez **Accepter l'ordre**, puis **Libérer pour l'enlèvement**.
 4. **Attendu :** deux transactions confirmées on-chain ; l'ordre #1 devient **Prêt pour enlèvement**
-   et le carton passe **Réservé**. Les ordres #4 (Acceptée), #7 (En attente de réception) restent
-   visibles.
+   et le carton passe **Réservé**. Les ordres #4 (Acceptée), #7 (En attente de réception), #11 et
+   #12 (Terminées, dattes et amandes) restent visibles.
 
 ### Étape 7 — Espace client (30 s)
 
@@ -118,7 +139,7 @@ Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau 
 2. **Attendu :** « Bonjour Client Un démo », section « Mes produits enregistrés » avec
    **Carton #1** (produit vérifié enregistré par le client).
 
-### Étape 8 — Vérification publique : les six résultats (2 min)
+### Étape 8 — Vérification publique : tous les résultats et types de produits (2 min)
 
 1. Ouvrez <http://localhost:5174/verifier> (la bannière démo reste visible).
 2. Ouvrez `.demo/CODES.html` dans un autre onglet : chaque carte donne le code, le QR et le
@@ -127,11 +148,21 @@ Les adresses complètes sont dans `.demo/demo-accounts.json` et dans le panneau 
 | Code (`.demo/CODES.html`) | Résultat attendu | Texte affiché |
 | --- | --- | --- |
 | Code inconnu | UNKNOWN | « Code inconnu » (contrefaçon probable) |
-| Carton en stock non activé | NOT_ACTIVATED | « Non activé » (résultat suspect) |
-| Unité non vendue du carton #1 ouvert | ORIGINAL | « Authentique » + historique complet |
-| Unité vendue 4 fois | SOLD | « Déjà vendu » + avertissement / alerte anti-copie |
-| Carton du litige (ordre #9) | BLOCKED | « Bloqué » (litige) |
-| Carton annulé avant vente | CANCELLED | « Annulé » |
+| Carton en stock non activé (argan) | NOT_ACTIVATED | « Non activé » (résultat suspect) |
+| Unité non vendue du carton #1 ouvert (argan) | ORIGINAL | « Authentique » + historique complet |
+| Unité vendue 4 fois (argan) | SOLD | « Déjà vendu » + avertissement / alerte anti-copie |
+| Carton du litige (ordre #9, argan) | BLOCKED | « Bloqué » (litige) |
+| Carton annulé avant vente (miel) | CANCELLED | « Annulé » |
+| Savon noir en stock | NOT_ACTIVATED | « Non activé » (résultat suspect) |
+| Huile de figue de barbarie, litige (ordre #10) | BLOCKED | « Bloqué » (litige) |
+| Dattes Majhoul vendues | SOLD | « Déjà vendu » |
+| Dattes Majhoul revendues, pas encore vendues | ORIGINAL | « Authentique » |
+| Amandes grillées, carton ouvert | ORIGINAL | « Authentique » |
+| Couscous d'orge annulé | CANCELLED | « Annulé » |
+| Thé à la menthe en transit | NOT_ACTIVATED | « Non activé » (résultat suspect) |
+| Huile d'argan cosmétique (Coopérative Tafdna), vendue | SOLD | « Déjà vendu » |
+| Huile d'argan cosmétique (Coopérative Tafdna), disponible | ORIGINAL | « Authentique » |
+| Huile d'olive de montagne (Coopérative Aït Baamrane), en transit | NOT_ACTIVATED | « Non activé » (résultat suspect) |
 
 3. Sur un code **ORIGINAL**, connectez-vous d'abord comme **Client Un démo** (panneau Démo) :
    le bouton « Enregistrer ce produit » enregistre l'unité dans son espace client (ou indique

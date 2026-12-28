@@ -94,6 +94,7 @@ const server = http.createServer((req, res) => {
       businessName: a.businessName || a.name,
       address: a.address,
       privateKey: a.privateKey,
+      password: a.password || null,
     }));
     json(res, 200, { accounts: list }, origin);
     return;

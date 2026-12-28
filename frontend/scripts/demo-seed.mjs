@@ -1,12 +1,14 @@
 // DEMO MODE seed (local only). Creates @demo.test accounts and fake data through
-// the REAL API (Google-shaped tokens signed by the local test signer, wallet
-// linking with real signatures) and REAL Anvil transactions. It never inserts
-// chain data into the database by hand.
+// the REAL API (signup + password login, wallet linking with real signatures)
+// and REAL Anvil transactions. It never inserts chain data into the database by
+// hand. Local Anvil wallets make automatic login in the "Démo" panel possible.
 //
 // Run by scripts/demo-mode.sh. Writes:
-//   .demo/demo-accounts.json  (accounts + demo wallets for the "Démo" panel)
+//   .demo/demo-accounts.json  (accounts, passwords + demo wallets for the "Démo" panel)
 //   .demo/CODES.html          (codes + QR + expected verification result)
 //   .demo/codes.json          (same, machine readable)
+//   .demo/LIENS.html          (account links, passwords + verification links)
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,13 +142,26 @@ async function main() {
   }
   const A = accounts;
 
+  const createdAccounts = new Set();
+
   async function loginAs(key) {
     const acc = A[key];
+    if (key !== "admin" && !createdAccounts.has(key)) {
+      // Real password account: POST /api/auth/signup (Argon2id), like a normal user.
+      const signup = new Session();
+      const created = await signup.request("POST", "/api/auth/signup", {
+        name: acc.name,
+        email: acc.email,
+        password: acc.password,
+      });
+      if (created.actor !== null || created.is_admin !== false) {
+        throw new Error(`new account ${key} must be a simple client`);
+      }
+      createdAccounts.add(key);
+      log(`account created: ${acc.email} (${acc.roleLabel})`);
+    }
     const s = new Session();
-    const res = await fetch(`${SIGNER}/token?email=${encodeURIComponent(acc.email)}`);
-    if (!res.ok) throw new Error(`signer token for ${acc.email} -> ${res.status}`);
-    const { id_token } = await res.json();
-    const me = await s.request("POST", "/api/auth/google", { id_token }, { noCsrf: true });
+    const me = await s.request("POST", "/api/auth/login", { email: acc.email, password: acc.password });
     s.csrf = me.csrf_token;
     s.me = me;
     return s;
@@ -159,7 +174,13 @@ async function main() {
   }
 
   // ------------------------------------------------------------ admin + actors
-  log("Admin login");
+  log("Admin password account (CLI manage create-admin) + login");
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required for the admin account");
+  execFileSync(
+    path.join(ROOT, "backend/target/debug/manage"),
+    ["create-admin", "--email", A.admin.email, "--name", A.admin.name, "--password-stdin"],
+    { input: `${A.admin.password}\n`, env: process.env, stdio: ["pipe", "pipe", "inherit"] },
+  );
   const admin = await loginAs("admin");
   const sessions = { admin };
 
@@ -222,6 +243,8 @@ async function main() {
 
   for (const k of ["coop1", "coop2", "coop3", "trn1", "trn2", "sel1", "sel2", "sel3"]) await onboard(k);
   await onboardSuspended("selSuspended");
+  // Real-looking fake actors (names without « démo », emails @demo.test).
+  for (const k of ["coop4", "coop5", "trn3", "trn4", "sel4", "sel5"]) await onboard(k);
   await createCustomer("cust1");
   await createCustomer("cust2");
   await onboardPending("pendingCoop");
@@ -259,6 +282,56 @@ async function main() {
     "Miel démo",
     "Miel de montagne (donnée fictive de démonstration).",
     "Ifrane",
+  );
+  // Fake products of other types (different families: soap, fruit oil, dates, nuts, cereal, tea).
+  const P_SV = await createProduct(
+    "coop1",
+    "Savon noir démo",
+    "Savon noir à l'huile d'olive et à l'eucalyptus (donnée fictive de démonstration).",
+    "Agadir",
+  );
+  const P_FB = await createProduct(
+    "coop1",
+    "Huile de figue de barbarie démo",
+    "Huile de figue de barbarie pressée à froid (donnée fictive de démonstration).",
+    "Souss-Massa",
+  );
+  const P_DA = await createProduct(
+    "coop2",
+    "Dattes Majhoul démo",
+    "Dattes Majhoul moelleuses, récolte d'automne (donnée fictive de démonstration).",
+    "Erfoud",
+  );
+  const P_AM = await createProduct(
+    "coop2",
+    "Amandes grillées démo",
+    "Amandes grillées et salées (donnée fictive de démonstration).",
+    "Tafraout",
+  );
+  const P_CO = await createProduct(
+    "coop3",
+    "Couscous d'orge démo",
+    "Couscous d'orge roulé à la main (donnée fictive de démonstration).",
+    "Azrou",
+  );
+  const P_TH = await createProduct(
+    "coop3",
+    "Thé à la menthe démo",
+    "Thé vert à la menthe, boîte de 100 g (donnée fictive de démonstration).",
+    "Oujda",
+  );
+  // Products of the real-looking fake cooperatives.
+  const P_TF = await createProduct(
+    "coop4",
+    "Huile d'argan cosmétique démo",
+    "Huile d'argan cosmétique pressée à froid, flacon 50 ml (donnée fictive de démonstration).",
+    "Tiznit",
+  );
+  const P_AB = await createProduct(
+    "coop5",
+    "Huile d'olive de montagne démo",
+    "Huile d'olive vierge extra de montagne (donnée fictive de démonstration).",
+    "Sidi Ifni",
   );
 
   // ------------------------------------------------------------ chain actions
@@ -300,6 +373,19 @@ async function main() {
   await newCarton("coop2", P_SA, 2, "safran-stock"); // safran stock pour accepter une commande
   const CM1 = await newCarton("coop3", P_MI, 3, "miel-transit"); // -> InTransit
   const CM2 = await newCarton("coop3", P_MI, 2, "miel-annule"); // -> Cancelled
+  // Extra cartons for the other product types (one state per type).
+  const CSA = await newCarton("coop1", P_SV, 2, "savon-stock"); // -> InStock (NOT_ACTIVATED)
+  const CFB = await newCarton("coop1", P_FB, 2, "figue-litige"); // -> Disputed (BLOCKED)
+  const CDA = await newCarton("coop2", P_DA, 3, "dattes-vente"); // -> Completed + Opened (SOLD + ORIGINAL)
+  const CAM = await newCarton("coop2", P_AM, 2, "amandes-vente"); // -> Completed + Opened (ORIGINAL)
+  const CCO = await newCarton("coop3", P_CO, 2, "couscous-annule"); // -> Cancelled
+  const CTH = await newCarton("coop3", P_TH, 2, "the-transit"); // -> InTransit (NOT_ACTIVATED)
+  // Cartons of the real-looking fake cooperatives.
+  const CTF1 = await newCarton("coop4", P_TF, 2, "tafdna-vente"); // -> Completed + Opened (SOLD + ORIGINAL)
+  await newCarton("coop4", P_TF, 2, "tafdna-stock"); // -> InStock (NOT_ACTIVATED)
+  const CTF3 = await newCarton("coop4", P_TF, 1, "tafdna-pret"); // -> ReadyForPickup (Reserved)
+  const CAB1 = await newCarton("coop5", P_AB, 2, "baamrane-transit"); // -> InTransit (NOT_ACTIVATED)
+  await newCarton("coop5", P_AB, 2, "baamrane-stock"); // -> InStock (NOT_ACTIVATED)
 
   // Order #1 Requested (S2 -> C2, T1)
   await newOrder("sel2", "coop2", "trn1", 1);
@@ -392,6 +478,99 @@ async function main() {
   await sendTx(A.coop3, "cancelCarton", [BigInt(CM2.id)]);
   log(`carton #${CM2.id} annulé`);
 
+  // Cancelled carton CCO (couscous).
+  await sendTx(A.coop3, "cancelCarton", [BigInt(CCO.id)]);
+  log(`carton #${CCO.id} annulé`);
+
+  // Order #10 Disputed (S2 -> C1, T1) with figue carton CFB -> Blocked.
+  {
+    const id = await newOrder("sel2", "coop1", "trn1", 1);
+    await sendTx(A.coop1, "acceptOrder", [id, [BigInt(CFB.id)]]);
+    await sendTx(A.coop1, "releaseToTransporter", [id]);
+    await sendTx(A.trn1, "confirmPickup", [id]);
+    await sendTx(A.trn1, "addStep", [id, "Transport", "Agadir → Rabat"]);
+    await sendTx(A.sel2, "reportProblem", [id, keccak256(toBytes("bouteille cassée (démo)"))]);
+    log(`ordre #${id} Litige (carton #${CFB.id} bloqué)`);
+  }
+
+  // Order #11 Completed (S2 -> C2, T2) with dattes carton CDA, opened, one unit sold, one resold.
+  {
+    const id = await newOrder("sel2", "coop2", "trn2", 1);
+    await sendTx(A.coop2, "acceptOrder", [id, [BigInt(CDA.id)]]);
+    await sendTx(A.coop2, "releaseToTransporter", [id]);
+    await sendTx(A.trn2, "confirmPickup", [id]);
+    await sendTx(A.trn2, "addStep", [id, "Transport", "Erfoud → Casablanca"]);
+    await sendTx(A.trn2, "addStep", [id, "Livraison", "Dépôt Casablanca"]);
+    await sendTx(A.trn2, "confirmDelivery", [id]);
+    await sendTx(A.sel2, "confirmReception", [id]);
+    log(`ordre #${id} Terminée`);
+    await sendTx(A.sel2, "openCarton", [BigInt(CDA.id)]);
+    log(`carton #${CDA.id} ouvert par ${A.sel2.name}`);
+    await sendTx(A.sel2, "markSold", [CDA.units[0].hash]);
+    await sendTx(A.sel2, "offerUnit", [CDA.units[1].hash, A.sel1.address]);
+    await sendTx(A.sel1, "acceptUnit", [CDA.units[1].hash]);
+    log("dattes : unité 1 vendue par Boutique Épices démo, unité 2 revendue à Boutique Argan démo");
+  }
+
+  // Order #12 Completed (S1 -> C2, T1) with amandes carton CAM, opened, units stay unsold.
+  {
+    const id = await newOrder("sel1", "coop2", "trn1", 1);
+    await sendTx(A.coop2, "acceptOrder", [id, [BigInt(CAM.id)]]);
+    await sendTx(A.coop2, "releaseToTransporter", [id]);
+    await sendTx(A.trn1, "confirmPickup", [id]);
+    await sendTx(A.trn1, "addStep", [id, "Transport", "Tafraout → Casablanca"]);
+    await sendTx(A.trn1, "confirmDelivery", [id]);
+    await sendTx(A.sel1, "confirmReception", [id]);
+    log(`ordre #${id} Terminée`);
+    await sendTx(A.sel1, "openCarton", [BigInt(CAM.id)]);
+    log(`carton #${CAM.id} ouvert par ${A.sel1.name}`);
+  }
+
+  // Order #13 InTransit (S3 -> C3, T2) with thé carton CTH (InTransit).
+  {
+    const id = await newOrder("sel3", "coop3", "trn2", 1);
+    await sendTx(A.coop3, "acceptOrder", [id, [BigInt(CTH.id)]]);
+    await sendTx(A.coop3, "releaseToTransporter", [id]);
+    await sendTx(A.trn2, "confirmPickup", [id]);
+    await sendTx(A.trn2, "addStep", [id, "Transport", "Oujda → Rabat"]);
+    log(`ordre #${id} En transit`);
+  }
+
+  // Order #14 Completed (Boutique Argana -> Coopérative Tafdna, Atlas Fret Express) with tafdna carton CTF1.
+  {
+    const id = await newOrder("sel4", "coop4", "trn3", 1);
+    await sendTx(A.coop4, "acceptOrder", [id, [BigInt(CTF1.id)]]);
+    await sendTx(A.coop4, "releaseToTransporter", [id]);
+    await sendTx(A.trn3, "confirmPickup", [id]);
+    await sendTx(A.trn3, "addStep", [id, "Transport", "Tiznit → Marrakech"]);
+    await sendTx(A.trn3, "addStep", [id, "Livraison", "Dépôt Marrakech"]);
+    await sendTx(A.trn3, "confirmDelivery", [id]);
+    await sendTx(A.sel4, "confirmReception", [id]);
+    log(`ordre #${id} Terminée`);
+    await sendTx(A.sel4, "openCarton", [BigInt(CTF1.id)]);
+    log(`carton #${CTF1.id} ouvert par ${A.sel4.name}`);
+    await sendTx(A.sel4, "markSold", [CTF1.units[0].hash]);
+    log("tafdna : unité 1 vendue par Boutique Argana, unité 2 encore disponible");
+  }
+
+  // Order #15 InTransit (Maison des Épices -> Coopérative Aït Baamrane, Souss Logistique) with baamrane carton CAB1.
+  {
+    const id = await newOrder("sel5", "coop5", "trn4", 1);
+    await sendTx(A.coop5, "acceptOrder", [id, [BigInt(CAB1.id)]]);
+    await sendTx(A.coop5, "releaseToTransporter", [id]);
+    await sendTx(A.trn4, "confirmPickup", [id]);
+    await sendTx(A.trn4, "addStep", [id, "Transport", "Sidi Ifni → Fès"]);
+    log(`ordre #${id} En transit`);
+  }
+
+  // Order #16 ReadyForPickup (Boutique Argana -> Coopérative Tafdna, Atlas Fret Express) with tafdna carton CTF3.
+  {
+    const id = await newOrder("sel4", "coop4", "trn3", 1);
+    await sendTx(A.coop4, "acceptOrder", [id, [BigInt(CTF3.id)]]);
+    await sendTx(A.coop4, "releaseToTransporter", [id]);
+    log(`ordre #${id} Prêt pour enlèvement`);
+  }
+
   // ------------------------------------------------------------ verifications
   log("attente de l'indexeur…");
   await new Promise((r) => setTimeout(r, 2500));
@@ -402,6 +581,16 @@ async function main() {
   const codeSold = CA1.units[0].code;
   const codeBlocked = CA3.units[0].code;
   const codeCancelled = CM2.units[0].code;
+  const codeSavon = CSA.units[0].code;
+  const codeFigue = CFB.units[0].code;
+  const codeDattesSold = CDA.units[0].code;
+  const codeDattesResold = CDA.units[1].code;
+  const codeAmandes = CAM.units[0].code;
+  const codeCouscous = CCO.units[0].code;
+  const codeThe = CTH.units[0].code;
+  const codeTafdnaSold = CTF1.units[0].code;
+  const codeTafdnaOriginal = CTF1.units[1].code;
+  const codeBaamrane = CAB1.units[0].code;
 
   const checks = [];
   async function expectVerify(label, code, expected, scanPrefix, scans = 1) {
@@ -426,6 +615,16 @@ async function main() {
   }
   await expectVerify("BLOCKED", codeBlocked, "BLOCKED", "blocked");
   await expectVerify("CANCELLED", codeCancelled, "CANCELLED", "cancelled");
+  await expectVerify("NOT_ACTIVATED", codeSavon, "NOT_ACTIVATED", "savon");
+  await expectVerify("BLOCKED", codeFigue, "BLOCKED", "figue");
+  await expectVerify("SOLD", codeDattesSold, "SOLD", "dattes-sold");
+  await expectVerify("ORIGINAL", codeDattesResold, "ORIGINAL", "dattes-resold");
+  await expectVerify("ORIGINAL", codeAmandes, "ORIGINAL", "amandes");
+  await expectVerify("CANCELLED", codeCouscous, "CANCELLED", "couscous");
+  await expectVerify("NOT_ACTIVATED", codeThe, "NOT_ACTIVATED", "the");
+  await expectVerify("SOLD", codeTafdnaSold, "SOLD", "tafdna-sold");
+  await expectVerify("ORIGINAL", codeTafdnaOriginal, "ORIGINAL", "tafdna-original");
+  await expectVerify("NOT_ACTIVATED", codeBaamrane, "NOT_ACTIVATED", "baamrane");
 
   // ------------------------------------------------------------ customer data
   await sessions.cust1.request("POST", "/api/customer/saved", { code_hash: CA1.units[2].hash });
@@ -452,6 +651,7 @@ async function main() {
     return {
       key: acc.key,
       email: acc.email,
+      password: acc.password,
       name: acc.name,
       role: acc.role,
       roleLabel,
@@ -500,6 +700,66 @@ async function main() {
       label: "Annulé",
       code: codeCancelled,
       note: `Carton #${CM2.id} annulé par ${A.coop3.name} avant toute vente.`,
+    },
+    {
+      expected: "NOT_ACTIVATED",
+      label: "Savon noir démo — Non activé (en stock)",
+      code: codeSavon,
+      note: `Unité du carton #${CSA.id} de savon noir encore en stock chez ${A.coop1.name}.`,
+    },
+    {
+      expected: "BLOCKED",
+      label: "Huile de figue de barbarie démo — Bloqué (litige)",
+      code: codeFigue,
+      note: `Carton #${CFB.id} bloqué par un litige (ordre #10).`,
+    },
+    {
+      expected: "SOLD",
+      label: "Dattes Majhoul démo — Déjà vendu",
+      code: codeDattesSold,
+      note: `Unité vendue par ${A.sel2.name} (carton #${CDA.id}).`,
+    },
+    {
+      expected: "ORIGINAL",
+      label: "Dattes Majhoul démo — Authentique (revendue)",
+      code: codeDattesResold,
+      note: `Unité revendue par ${A.sel2.name} à ${A.sel1.name}, pas encore vendue.`,
+    },
+    {
+      expected: "ORIGINAL",
+      label: "Amandes grillées démo — Authentique",
+      code: codeAmandes,
+      note: `Unité non vendue du carton #${CAM.id} ouvert par ${A.sel1.name}.`,
+    },
+    {
+      expected: "CANCELLED",
+      label: "Couscous d'orge démo — Annulé",
+      code: codeCouscous,
+      note: `Carton #${CCO.id} annulé par ${A.coop3.name} avant toute vente.`,
+    },
+    {
+      expected: "NOT_ACTIVATED",
+      label: "Thé à la menthe démo — Non activé (en transit)",
+      code: codeThe,
+      note: `Unité du carton #${CTH.id} en transit (ordre #13), pas encore reçue par ${A.sel3.name}.`,
+    },
+    {
+      expected: "SOLD",
+      label: "Huile d'argan cosmétique démo (Coopérative Tafdna) — Déjà vendu",
+      code: codeTafdnaSold,
+      note: `Unité vendue par ${A.sel4.name}, carton #${CTF1.id} de ${A.coop4.name}.`,
+    },
+    {
+      expected: "ORIGINAL",
+      label: "Huile d'argan cosmétique démo (Coopérative Tafdna) — Authentique",
+      code: codeTafdnaOriginal,
+      note: `Unité non vendue du carton #${CTF1.id} ouvert par ${A.sel4.name}.`,
+    },
+    {
+      expected: "NOT_ACTIVATED",
+      label: "Huile d'olive de montagne démo (Coopérative Aït Baamrane) — Non activé (en transit)",
+      code: codeBaamrane,
+      note: `Unité du carton #${CAB1.id} en transit (ordre #15), pas encore reçue par ${A.sel5.name}.`,
     },
   ];
   for (const card of codeCards) {
@@ -553,6 +813,7 @@ ${codeCards
       <img src="${c.qr}" alt="QR code pour ${esc(c.code)}">
       <code>${esc(c.code)}</code>
       <p class="note">${esc(c.note)}</p>
+      <p><a href="${esc(c.verifyUrl)}">Ouvrir ce code dans le vérificateur →</a></p>
     </section>`,
   )
   .join("\n")}
@@ -562,12 +823,76 @@ ${codeCards
 </html>
 `;
   fs.writeFileSync(path.join(DEMO_DIR, "CODES.html"), html);
+
+  // Links page: quick-login link for every account + direct verification links.
+  const accountLinks = written.map((acc) => ({
+    ...acc,
+    appUrl: `${SITE_URL}/`,
+    loginUrl: `${SITE_URL}/?demo=${encodeURIComponent(acc.key)}`,
+  }));
+  fs.writeFileSync(
+    path.join(DEMO_DIR, "liens.json"),
+    JSON.stringify({ generatedAt: new Date().toISOString(), siteUrl: SITE_URL, accounts: accountLinks, codes: codeCards.map((c) => ({ label: c.label, expected: c.expected, code: c.code, verifyUrl: c.verifyUrl })) }, null, 2),
+  );
+  const linksHtml = `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MODE DÉMO — comptes et liens</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #FEFAE0; color: #283618; font-family: system-ui, sans-serif; line-height: 1.5; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  .banner { display: inline-block; background: #283618; color: #FEFAE0; padding: 4px 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 14px; }
+  p.lead { max-width: 74ch; margin: 0 0 8px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; background: #fff; border: 2px solid #283618; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #28361833; text-align: left; font-size: .92rem; vertical-align: top; }
+  th { background: #283618; color: #FEFAE0; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+  td code { font-family: ui-monospace, monospace; font-size: .82rem; word-break: break-all; }
+  a.btn { display: inline-block; background: #BC6C25; color: #fff; text-decoration: none; font-weight: 700; padding: 5px 12px; border-radius: 6px; white-space: nowrap; }
+  a { color: #BC6C25; }
+  .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+  .link-card { background: #fff; border: 2px solid #283618; border-radius: 8px; padding: 12px; box-shadow: 4px 4px 0 #DDA15E; }
+  .link-card b { display: block; }
+  .links .expected { font-family: ui-monospace, monospace; font-size: .78rem; color: #4f5b2f; }
+  footer { margin-top: 26px; font-size: .85rem; color: #4f5b2f; }
+</style>
+</head>
+<body>
+  <div class="banner">MODE DÉMO — données fictives</div>
+  <h1>Comptes et liens</h1>
+  <p class="lead">Application : <a href="${esc(SITE_URL)}">${esc(SITE_URL)}</a>. Le lien « Ouvrir » connecte directement le compte choisi avec son portefeuille Anvil de test (même chose que le panneau Démo). Chaque compte a aussi un vrai mot de passe : bouton « Espace acteur » → « Se connecter » → e-mail + mot de passe. Les noms des nouveaux acteurs ressemblent à des noms réels, mais tout est fictif.</p>
+  <table>
+    <thead><tr><th>Compte</th><th>Rôle</th><th>Identifiant</th><th>E-mail</th><th>Mot de passe</th><th>Portefeuille</th><th>Lien</th></tr></thead>
+    <tbody>
+${accountLinks
+  .map(
+    (acc) => `      <tr><td><b>${esc(acc.name)}</b></td><td>${esc(acc.roleLabel)}</td><td>${esc(acc.publicId || "—")}</td><td><code>${esc(acc.email)}</code></td><td><code>${esc(acc.password)}</code></td><td><code>${esc(acc.address)}</code></td><td><a class="btn" href="${esc(acc.loginUrl)}">Ouvrir</a></td></tr>`,
+  )
+  .join("\n")}
+    </tbody>
+  </table>
+  <h2>Liens de vérification</h2>
+  <div class="links">
+${codeCards
+  .map(
+    (c) => `    <div class="link-card"><b>${esc(c.label)}</b><span class="expected">Résultat attendu : ${esc(c.expected)}</span><p><a href="${esc(c.verifyUrl)}">Ouvrir dans le vérificateur →</a></p></div>`,
+  )
+  .join("\n")}
+  </div>
+  <footer>Données fictives de démonstration. Généré par scripts/demo-mode.sh — ne pas committer (.demo/ est ignoré).</footer>
+</body>
+</html>
+`;
+  fs.writeFileSync(path.join(DEMO_DIR, "LIENS.html"), linksHtml);
   fs.writeFileSync(path.join(DEMO_DIR, "seed.done"), new Date().toISOString());
   console.log(
     `\nSeed démo terminé : ${written.length} comptes, ${cartonSeq} cartons, ${orderSeq} commandes, ${checks.length} codes vérifiés.`,
   );
   console.log(`  Comptes : ${path.join(DEMO_DIR, "demo-accounts.json")}`);
   console.log(`  Codes   : ${path.join(DEMO_DIR, "CODES.html")}`);
+  console.log(`  Liens   : ${path.join(DEMO_DIR, "LIENS.html")}`);
 }
 
 main().catch((err) => {

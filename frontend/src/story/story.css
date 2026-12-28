@@ -651,6 +651,13 @@
   }
 }
 
+/* Raise the receipt above the fixed QR button on desktop. */
+@media (min-width: 1024px) {
+  .iso-receipt:not(.is-static) {
+    bottom: clamp(210px, 26vh, 300px);
+  }
+}
+
 /* ---------- Route and floating QR (Step 2 design pass) ---------- */
 .iso-route { width: 100%; }
 .iso-route svg { display: block; width: 100%; height: auto; overflow: visible; }

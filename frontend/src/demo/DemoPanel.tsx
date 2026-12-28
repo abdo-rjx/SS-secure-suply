@@ -2,8 +2,9 @@
 // VITE_DEMO_MODE === "true". The production build never imports this file.
 //
 // - Accounts and test wallets come from the local signer (127.0.0.1 only).
-// - Login goes through the real POST /api/auth/google route with an ID token
-//   signed by the Playwright test RSA key (accepted by the local test JWKS).
+// - Login goes through the real POST /api/auth/login route (email + password
+//   of the demo seed account) or, as a fallback, POST /api/auth/google with an
+//   ID token signed by the local test signer.
 // - The injected wallet signs locally with the matching Anvil test key and
 //   sends real transactions to Anvil (chain id 31337). No backend bypass.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -34,6 +35,7 @@ interface DemoAccount {
   publicId: string | null;
   address: string;
   privateKey: Hex;
+  password?: string | null;
 }
 
 const demoChain = {
@@ -253,6 +255,11 @@ export function DemoPanel({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void
     if (open) void loadAccounts();
   }, [open, loadAccounts]);
 
+  // Direct link: /?demo=<key> logs in as that demo account (panneau Démo equivalent).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("demo")) void loadAccounts();
+  }, [loadAccounts]);
+
   const connector = useMemo(
     () => connectors.find((c) => c.id === "injected") ?? connectors[0],
     [connectors],
@@ -273,14 +280,23 @@ export function DemoPanel({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void
       if (!connector) throw new Error("Connecteur portefeuille indisponible.");
       await connectAsync({ connector });
 
-      const tokenRes = await fetch(`${SIGNER_URL}/token?email=${encodeURIComponent(account.email)}`);
-      if (!tokenRes.ok) throw new Error("Jeton de démonstration indisponible.");
-      const { id_token } = (await tokenRes.json()) as { id_token: string };
-      // Real backend login route, same as the Google button.
-      const me = await apiRequest<MeResponse>("/api/auth/google", {
-        method: "POST",
-        body: { id_token },
-      });
+      let me: MeResponse;
+      if (account.password) {
+        // Real password login (Argon2id account created by the demo seed).
+        me = await apiRequest<MeResponse>("/api/auth/login", {
+          method: "POST",
+          body: { email: account.email, password: account.password },
+        });
+      } else {
+        const tokenRes = await fetch(`${SIGNER_URL}/token?email=${encodeURIComponent(account.email)}`);
+        if (!tokenRes.ok) throw new Error("Jeton de démonstration indisponible.");
+        const { id_token } = (await tokenRes.json()) as { id_token: string };
+        // Real backend login route, same as the Google button.
+        me = await apiRequest<MeResponse>("/api/auth/google", {
+          method: "POST",
+          body: { id_token },
+        });
+      }
       setCsrfToken(me.csrf_token);
       setActiveKey(account.key);
       onLoggedIn(me);
@@ -291,6 +307,19 @@ export function DemoPanel({ onLoggedIn }: { onLoggedIn: (me: MeResponse) => void
       setBusyKey(null);
     }
   }
+
+  const autoLoginRef = useRef(false);
+  useEffect(() => {
+    if (autoLoginRef.current || !accounts) return;
+    const key = new URLSearchParams(window.location.search).get("demo");
+    if (!key) return;
+    const account = accounts.find((a) => a.key === key);
+    if (!account) return;
+    autoLoginRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    void loginAs(account);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accounts]);
 
   return (
     <>

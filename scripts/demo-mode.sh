@@ -159,7 +159,7 @@ say "Anvil demo (chain state: .demo/anvil-state.json, port $RPC_PORT, chain id 3
 if port_busy "$RPC_PORT"; then
   die "Anvil port $RPC_PORT is busy"
 fi
-anvil --port "$RPC_PORT" --chain-id 31337 --accounts 15 --state "$STATE_FILE" --state-interval 1 --silent >"$LOG_DIR/anvil.log" 2>&1 &
+anvil --port "$RPC_PORT" --chain-id 31337 --accounts 20 --state "$STATE_FILE" --state-interval 1 --silent >"$LOG_DIR/anvil.log" 2>&1 &
 ANVIL_PID=$!
 echo "$ANVIL_PID" > "$DEMO_DIR/anvil.pid"
 for _ in $(seq 1 60); do
@@ -231,6 +231,7 @@ env DATABASE_URL="$DATABASE_URL" \
   PORT="$API_PORT" \
   INDEXER_POLL_INTERVAL_MS=200 \
   VERIFY_RATE_LIMIT=200 \
+  AUTH_RATE_LIMIT=200 \
   "$ROOT/backend/target/debug/backend" >"$LOG_DIR/backend.log" 2>&1 &
 BACKEND_PID=$!
 echo "$BACKEND_PID" > "$DEMO_DIR/backend.pid"
@@ -250,7 +251,7 @@ if [ -f "$DEMO_DIR/seed.done" ]; then
   ok "Demo data already seeded (.demo/seed.done). Use --reset to start from zero."
 else
   say "Seed: creating fake accounts and data through the real API and real transactions"
-  API_URL="$API_URL" RPC_URL="$RPC_URL" SIGNER_URL="$SIGNER_URL" \
+  API_URL="$API_URL" RPC_URL="$RPC_URL" SIGNER_URL="$SIGNER_URL" DATABASE_URL="$DATABASE_URL" \
     CONTRACT_ADDRESS="$CONTRACT_ADDRESS" SITE_URL="$WEB_URL" DEMO_DIR="$DEMO_DIR" \
     node "$ROOT/frontend/scripts/demo-seed.mjs" || die "Demo seed failed"
   ok "Seed finished. Codes: .demo/CODES.html"
