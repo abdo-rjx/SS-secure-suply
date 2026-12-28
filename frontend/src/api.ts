@@ -90,6 +90,9 @@ export interface ProductSheet {
   origin: string;
   content_hash: string;
   created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+  used: boolean;
 }
 
 export interface PublicActor {
@@ -178,6 +181,13 @@ export const ERROR_MESSAGES: Record<string, string> = {
   invalid_origin: "Origine invalide (1 à 120 caractères).",
   invalid_hash: "Hash invalide.",
   product_not_found: "Fiche produit introuvable.",
+  invalid_product_id: "Identifiant de fiche produit invalide.",
+  product_not_owner: "Cette fiche produit n'appartient pas à votre coopérative.",
+  product_in_use:
+    "Ce produit est déjà utilisé par un carton : il ne peut pas être supprimé. Utilisez « Archiver ».",
+  carton_creation_pending:
+    "Une création de carton est en cours pour ce produit. Attendez qu'elle se termine puis réessayez.",
+  product_already_exists: "Une autre fiche de votre coopérative a déjà ce contenu.",
   admin_only: "Cette page est réservée à l'administrateur.",
   request_not_found: "Demande introuvable.",
   invalid_status: "Cette demande n'est pas dans le bon état.",

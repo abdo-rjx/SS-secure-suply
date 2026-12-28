@@ -395,6 +395,8 @@ Attendu : 195 tests Foundry, 64 tests backend (17 unitaires + 17 api + 10 passwo
 seulement), et 10 tests Playwright avec `scripts/e2e-ui.sh` (dont le test du build de production ;
 les 5 tests du mode démo sont ignorés sans `E2E_DEMO_URL`). Les tests `password-login.spec.ts`
 se lancent avec `E2E_REAL_ACCOUNTS=.dev/seed-real-accounts.json` après `bash scripts/seed-real.sh`.
+Le guide professeur `docs/GUIDE_PROF.md` est vérifié de bout en bout par `scripts/e2e-guide.sh`
+(site normal isolé, base vide, seed réel, Playwright `frontend/e2e/prof-guide.spec.ts`).
 
 ## 4. Structure
 

@@ -99,7 +99,7 @@ pub fn build_router(state: AppState) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(AllowOrigin::exact(origin))
         .allow_credentials(true)
-        .allow_methods([Method::GET, Method::POST])
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
         .allow_headers([header::CONTENT_TYPE, HeaderName::from_static(CSRF_HEADER)]);
 
     Router::new()
@@ -114,7 +114,17 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/onboarding", post(onboarding::apply))
         .route("/api/codes/generate", post(codes::generate))
         .route("/api/products", post(products::create).get(products::list))
-        .route("/api/products/{hash}", get(products::get))
+        .route(
+            "/api/products/{hash}",
+            get(products::get)
+                .put(products::update)
+                .delete(products::delete),
+        )
+        .route(
+            "/api/products/{id}/archive",
+            post(products::archive),
+        )
+        .route("/api/products/{id}/restore", post(products::restore))
         .route("/api/actors", get(actors::list))
         .route("/api/verify", post(verify::verify))
         .route(

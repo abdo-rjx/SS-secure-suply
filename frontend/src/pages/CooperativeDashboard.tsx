@@ -54,6 +54,13 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
   });
   const [productBusy, setProductBusy] = useState(false);
   const [productMessage, setProductMessage] = useState<string | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
+  const [listMessage, setListMessage] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", description: "", origin: "" });
+  const [editBusy, setEditBusy] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
 
   const [cartonProduct, setCartonProduct] = useState("");
   const [cartonCount, setCartonCount] = useState("10");
@@ -74,7 +81,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
   const loadProducts = useCallback(async () => {
     try {
       const res = await apiRequest<{ products: ProductSheet[] }>(
-        `/api/products?cooperative=${myAddress}`,
+        `/api/products?cooperative=${myAddress}&include_archived=1`,
       );
       setProducts(res.products);
       setProductsError(null);
@@ -131,9 +138,19 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
     return () => window.removeEventListener("beforeunload", handler);
   }, [generatedCodes]);
 
+  const activeProducts = products.filter((p) => !p.archived_at);
+  const archivedProducts = products.filter((p) => Boolean(p.archived_at));
+
+  // Only an active (non-archived) sheet can be used for a new carton.
   useEffect(() => {
-    if (!cartonProduct && products.length > 0) setCartonProduct(products[0].content_hash);
-  }, [products, cartonProduct]);
+    if (activeProducts.length === 0) {
+      if (cartonProduct) setCartonProduct("");
+      return;
+    }
+    if (!activeProducts.some((p) => p.content_hash === cartonProduct)) {
+      setCartonProduct(activeProducts[0].content_hash);
+    }
+  }, [activeProducts, cartonProduct]);
 
   async function createProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -164,6 +181,89 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
     setProductMessage(null);
   }
 
+  function startEdit(p: ProductSheet) {
+    setListError(null);
+    setListMessage(null);
+    setDeleteTargetId(null);
+    setEditingId(p.id);
+    setEditForm({ name: p.name, description: p.description, origin: p.origin });
+  }
+
+  async function saveEdit(p: ProductSheet) {
+    setEditBusy(true);
+    setListError(null);
+    setListMessage(null);
+    try {
+      const updated = await apiRequest<ProductSheet>(`/api/products/${p.id}`, {
+        method: "PUT",
+        body: editForm,
+      });
+      setEditingId(null);
+      if (updated.id !== p.id) {
+        setListMessage(
+          `Produit utilisé par un carton : une nouvelle version « ${updated.name} » est créée. L'ancienne version est archivée et reste visible dans la vérification et l'historique.`,
+        );
+      } else {
+        setListMessage(`Fiche modifiée : ${updated.name}.`);
+      }
+      await loadProducts();
+    } catch (err) {
+      setListError(describeError(err));
+    } finally {
+      setEditBusy(false);
+    }
+  }
+
+  async function confirmDelete(p: ProductSheet) {
+    setActionBusy("delete");
+    setListError(null);
+    setListMessage(null);
+    try {
+      await apiRequest(`/api/products/${p.id}`, { method: "DELETE" });
+      setDeleteTargetId(null);
+      setListMessage(`Fiche supprimée : ${p.name}.`);
+      await loadProducts();
+    } catch (err) {
+      setDeleteTargetId(null);
+      setListError(describeError(err));
+      await loadProducts();
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function archiveProduct(p: ProductSheet) {
+    setActionBusy("archive");
+    setListError(null);
+    setListMessage(null);
+    try {
+      await apiRequest(`/api/products/${p.id}/archive`, { method: "POST", body: {} });
+      setListMessage(
+        `Produit archivé : ${p.name}. Il est masqué pour les nouveaux cartons, mais reste visible dans la vérification et l'historique.`,
+      );
+      await loadProducts();
+    } catch (err) {
+      setListError(describeError(err));
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function restoreProduct(p: ProductSheet) {
+    setActionBusy("restore");
+    setListError(null);
+    setListMessage(null);
+    try {
+      await apiRequest(`/api/products/${p.id}/restore`, { method: "POST", body: {} });
+      setListMessage(`Produit restauré : ${p.name}. Il peut de nouveau servir à créer un carton.`);
+      await loadProducts();
+    } catch (err) {
+      setListError(describeError(err));
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
   async function createCarton() {
     const count = Number(cartonCount);
     if (!cartonProduct) {
@@ -186,7 +286,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
     try {
       const res = await apiRequest<{ codes: string[]; hashes: string[] }>(
         "/api/codes/generate",
-        { method: "POST", body: { count } },
+        { method: "POST", body: { count, product_hash: cartonProduct } },
       );
       const hash = await tx.send({
         functionName: "createCarton",
@@ -209,10 +309,12 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
         }
         setQrImages(urls);
         setGeneratedProductName(
-          products.find((p) => p.content_hash.toLowerCase() === cartonProduct.toLowerCase())?.name ?? "",
+          activeProducts.find((p) => p.content_hash.toLowerCase() === cartonProduct.toLowerCase())?.name ?? "",
         );
         setGeneratedCodes(res.codes);
         await refresh();
+        // The product is now used by a carton: refresh the used/archive state.
+        await loadProducts();
       } else {
         // The transaction was not confirmed: discard these codes. Generate new ones.
         setCartonError(
@@ -364,30 +466,175 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
 
           <Card>
             <h3 className="mb-3 font-serif text-lg font-semibold">Mes fiches</h3>
+            {listError ? <Notice tone="error">{listError}</Notice> : null}
+            {listMessage ? <Notice tone="success">{listMessage}</Notice> : null}
             {products.length === 0 ? (
               <EmptyState>Aucune fiche produit pour le moment.</EmptyState>
             ) : (
               <ul className="space-y-2">
-                {products.map((p) => (
+                {activeProducts.map((p) => (
                   <li
                     key={p.id}
+                    data-product-id={p.id}
                     className="border border-ink/15 p-3 text-sm"
                   >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium">{p.name}</span>
-                      <span className="text-xs opacity-60">{formatDate(p.created_at)}</span>
-                    </div>
-                    <p className="text-xs opacity-75">
-                      Origine : {p.origin}
-                      {p.description ? ` · ${p.description}` : ""}
-                    </p>
-                    <p className="mt-1 break-all font-mono text-[11px] opacity-60">
-                      {p.content_hash}
-                    </p>
+                    {editingId === p.id ? (
+                      <form
+                        className="space-y-3"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void saveEdit(p);
+                        }}
+                      >
+                        <p className="font-medium">Modifier « {p.name} »</p>
+                        <Field label="Nom du produit">
+                          <Input
+                            value={editForm.name}
+                            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                            maxLength={120}
+                            required
+                          />
+                        </Field>
+                        <Field label="Description">
+                          <Textarea
+                            value={editForm.description}
+                            onChange={(e) =>
+                              setEditForm({ ...editForm, description: e.target.value })
+                            }
+                            maxLength={2000}
+                          />
+                        </Field>
+                        <Field label="Origine">
+                          <Input
+                            value={editForm.origin}
+                            onChange={(e) => setEditForm({ ...editForm, origin: e.target.value })}
+                            maxLength={120}
+                            required
+                          />
+                        </Field>
+                        <div className="flex flex-wrap gap-2">
+                          <Button type="submit" loading={editBusy}>
+                            Enregistrer les modifications
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              setEditingId(null);
+                              setListError(null);
+                            }}
+                          >
+                            Annuler
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="flex flex-wrap items-center gap-2 font-medium">
+                            {p.name}
+                            {p.used ? <Badge tone="info">Utilisé par un carton</Badge> : null}
+                          </span>
+                          <span className="text-xs opacity-60">{formatDate(p.created_at)}</span>
+                        </div>
+                        <p className="text-xs opacity-75">
+                          Origine : {p.origin}
+                          {p.description ? ` · ${p.description}` : ""}
+                        </p>
+                        <p className="mt-1 break-all font-mono text-[11px] opacity-60">
+                          {p.content_hash}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button variant="secondary" onClick={() => startEdit(p)}>
+                            Modifier
+                          </Button>
+                          {p.used ? (
+                            <Button
+                              variant="secondary"
+                              loading={actionBusy === "archive"}
+                              onClick={() => archiveProduct(p)}
+                            >
+                              Archiver
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="danger"
+                              onClick={() => {
+                                setListError(null);
+                                setListMessage(null);
+                                setDeleteTargetId(p.id);
+                              }}
+                            >
+                              Supprimer
+                            </Button>
+                          )}
+                        </div>
+                        {deleteTargetId === p.id ? (
+                          <div className="mt-2 space-y-2 border border-accent/60 bg-accent/10 p-3">
+                            <p className="text-sm">
+                              Supprimer définitivement la fiche « {p.name} » ? Un produit jamais
+                              utilisé par un carton est effacé pour de bon.
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <Button
+                                variant="danger"
+                                loading={actionBusy === "delete"}
+                                onClick={() => confirmDelete(p)}
+                              >
+                                Confirmer la suppression
+                              </Button>
+                              <Button variant="ghost" onClick={() => setDeleteTargetId(null)}>
+                                Annuler
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
+            {archivedProducts.length > 0 ? (
+              <div className="mt-4 space-y-2">
+                <h4 className="font-serif text-base font-semibold">
+                  Fiches archivées ({archivedProducts.length})
+                </h4>
+                <p className="text-xs opacity-70">
+                  Masquées pour les nouveaux cartons. Elles restent visibles dans la vérification
+                  et l'historique.
+                </p>
+                <ul className="space-y-2">
+                  {archivedProducts.map((p) => (
+                    <li
+                      key={p.id}
+                      data-product-id={p.id}
+                      className="border border-dashed border-ink/30 bg-paper2/40 p-3 text-sm"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{p.name}</span>
+                        <Badge tone="neutral">Archivé</Badge>
+                      </div>
+                      <p className="text-xs opacity-75">
+                        Origine : {p.origin}
+                        {p.description ? ` · ${p.description}` : ""}
+                      </p>
+                      <p className="mt-1 break-all font-mono text-[11px] opacity-60">
+                        {p.content_hash}
+                      </p>
+                      <div className="mt-2">
+                        <Button
+                          variant="secondary"
+                          loading={actionBusy === "restore"}
+                          onClick={() => restoreProduct(p)}
+                        >
+                          Restaurer
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Card>
         </div>
       </section>
@@ -397,8 +644,10 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
           Créer un carton
         </SectionTitle>
         <Card className="space-y-3">
-          {products.length === 0 ? (
-            <Notice tone="warning">Créez d'abord une fiche produit.</Notice>
+          {activeProducts.length === 0 ? (
+            <Notice tone="warning">
+              Créez d'abord une fiche produit (ou restaurez une fiche archivée).
+            </Notice>
           ) : (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -407,7 +656,7 @@ export function CooperativeDashboard({ me }: { me: MeResponse }) {
                     value={cartonProduct}
                     onChange={(e) => setCartonProduct(e.target.value)}
                   >
-                    {products.map((p) => (
+                    {activeProducts.map((p) => (
                       <option key={p.content_hash} value={p.content_hash}>
                         {p.name} — {shortHex(p.content_hash)}
                       </option>

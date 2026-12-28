@@ -247,6 +247,16 @@ impl ChainClient for MockChain {
             Ok(d.cartons.get(&carton_id).cloned())
         })
     }
+
+    fn product_used(&self, product_hash: String) -> BoxFut<'_, Result<bool, ChainError>> {
+        Box::pin(async move {
+            let wanted = product_hash.to_ascii_lowercase();
+            let d = self.data.lock().unwrap();
+            Ok(d.cartons
+                .values()
+                .any(|c| c.product_hash.eq_ignore_ascii_case(&wanted)))
+        })
+    }
 }
 
 pub fn test_config() -> Config {

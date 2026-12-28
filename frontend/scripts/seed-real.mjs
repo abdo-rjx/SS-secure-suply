@@ -74,27 +74,27 @@ const ACCOUNT_SPEC = [
     index: 2,
     role: "cooperative",
     roleLabel: "Coopérative",
-    name: "Coopérative Ighrem",
-    businessName: "Coopérative Ighrem",
-    email: "ighrem@example.com",
+    name: "Coopérative Aït Baamrane",
+    businessName: "Coopérative Aït Baamrane",
+    email: "ait-baamrane@example.com",
   },
   {
     key: "trn1",
     index: 3,
     role: "transporter",
     roleLabel: "Transporteur",
-    name: "Trans Atlas Express",
-    businessName: "Trans Atlas Express",
-    email: "atlas-express@example.com",
+    name: "Atlas Fret Express",
+    businessName: "Atlas Fret Express",
+    email: "atlas-fret@example.com",
   },
   {
     key: "trn2",
     index: 4,
     role: "transporter",
     roleLabel: "Transporteur",
-    name: "Sahel Logistique",
-    businessName: "Sahel Logistique",
-    email: "sahel-logistique@example.com",
+    name: "Souss Logistique",
+    businessName: "Souss Logistique",
+    email: "souss-logistique@example.com",
   },
   {
     key: "sel1",
@@ -325,25 +325,25 @@ async function main() {
   }
   const P_AR = await createProduct(
     "coop1",
-    "Huile d'argan",
+    "Huile d'argan démo",
     "Huile d'argan pressée à froid à partir d'amandes récoltées à la main autour d'Essaouira. Une production artisanale de la coopérative Tafdna, en petites séries, sans additif ni raffinage. Bouteille en verre ambré, à conserver à l'abri de la lumière.",
     "Essaouira",
   );
   const P_OL = await createProduct(
     "coop1",
-    "Huile d'olive vierge extra",
+    "Huile d'olive démo",
     "Huile d'olive vierge extra issue d'olives cueillies à la main dans la région de Meknès et pressées à froid le jour même. Son goût fruité et légèrement poivré accompagne les salades, le pain et les plats mijotés.",
     "Meknès",
   );
   const P_SA = await createProduct(
     "coop2",
-    "Safran en fils",
-    "Safran en fils rouges récolté à l'aube dans la région de Taliouine, séché puis conditionné à la main par la coopérative Ighrem. Un arôme puissant et une couleur intense pour les plats, les pâtisseries et les infusions.",
+    "Safran démo",
+    "Safran en fils rouges récolté à l'aube dans la région de Taliouine, séché puis conditionné à la main par la coopérative Aït Baamrane. Un arôme puissant et une couleur intense pour les plats, les pâtisseries et les infusions.",
     "Taliouine",
   );
   const P_MI = await createProduct(
     "coop2",
-    "Miel de montagne",
+    "Miel démo",
     "Miel toutes fleurs récolté au printemps dans le Moyen Atlas autour d'Ifrane. Non chauffé et non filtré finement, il garde les arômes des plantes sauvages de la montagne. Pot en verre de 500 g.",
     "Ifrane",
   );
@@ -616,7 +616,7 @@ async function main() {
       "Carton annulé",
       codeCancelled,
       "CANCELLED",
-      `Carton #${CM2.id} annulé par Coopérative Ighrem.`,
+      `Carton #${CM2.id} annulé par Coopérative Aït Baamrane.`,
     ],
   ];
 
@@ -654,7 +654,7 @@ Vérifié par le seed via \`POST /api/verify\` : ${checks.map((c) => `${c.label}
 
 ## Données créées
 
-- 4 fiches produits : Huile d'argan, Huile d'olive vierge extra (Coopérative Tafdna), Safran en fils, Miel de montagne (Coopérative Ighrem), avec descriptions en français.
+- 4 fiches produits : Huile d'argan démo, Huile d'olive démo (Coopérative Tafdna), Safran démo, Miel démo (Coopérative Aït Baamrane), avec descriptions en français. Noms identiques au seed démo.
 - ${cartonSeq} cartons dans tous les états (en stock, réservé, en transit, ouvert, bloqué, annulé) et ${orderSeq} ordres dans tous les états (Demandée, Refusée, Annulée, Acceptée, Prêt pour enlèvement, En transit, En attente de réception, Terminée, Litige).
 - 2 unités vendues (dont une revendue entre vendeurs), 1 litige, historique indexé complet.
 - 2 produits enregistrés et 1 signalement par les clients.

@@ -43,7 +43,7 @@ API_URL="${API_URL:-http://127.0.0.1:$API_PORT}"
 WEB_URL="${WEB_URL:-http://localhost:$WEB_PORT}"
 SITE_URL="${SITE_URL:-$WEB_URL}"
 DATABASE_URL="${DATABASE_URL:-postgres://postgres@127.0.0.1:$PG_PORT/traceability}"
-DEV_DIR="$ROOT/.dev"
+DEV_DIR="${DEV_DIR:-$ROOT/.dev}"
 ADDR_FILE="$DEV_DIR/contract-address"
 
 for tool in node npm psql curl cast; do
@@ -93,5 +93,5 @@ API_URL="$API_URL" RPC_URL="$RPC_URL" CONTRACT_ADDRESS="$CONTRACT_ADDRESS" \
 unset ADMIN_PASSWORD
 
 say "Done"
-ok "Accounts and codes: .dev/ACCOUNTS.md (gitignored)"
-ok "Machine-readable accounts: .dev/seed-real-accounts.json"
+ok "Accounts and codes: $DEV_DIR/ACCOUNTS.md (gitignored)"
+ok "Machine-readable accounts: $DEV_DIR/seed-real-accounts.json"

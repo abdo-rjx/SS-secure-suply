@@ -41,9 +41,11 @@ const STATUS_TONE: Record<string, "neutral" | "success" | "warning" | "danger"> 
 function AdminRequestCard({
   request,
   onChanged,
+  onNotice,
 }: {
   request: AdminActorView;
   onChanged: () => void;
+  onNotice?: (message: string) => void;
 }) {
   const tx = useTx();
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,6 +70,7 @@ function AdminRequestCard({
         body: { tx_hash: hash },
       });
       setSuccess("Action enregistrée et transaction vérifiée on-chain.");
+      onNotice?.("Action enregistrée et transaction vérifiée on-chain.");
       onChanged();
     } catch (err) {
       setError(describeError(err));
@@ -217,6 +220,7 @@ export function AdminDashboard({ me }: { me: MeResponse }) {
   const [error, setError] = useState<string | null>(null);
   const { data, loading: chainLoading, error: chainError, refresh } = useChainData();
   const [showForceCancel, setShowForceCancel] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -285,9 +289,13 @@ export function AdminDashboard({ me }: { me: MeResponse }) {
             ariaLabel="Filtrer les demandes par statut"
             tabs={STATUS_TABS}
             active={status}
-            onChange={setStatus}
+            onChange={(next) => {
+              setNotice(null);
+              setStatus(next);
+            }}
           />
         </div>
+        {notice ? <div className="mb-3"><Notice tone="success">{notice}</Notice></div> : null}
         {loading ? (
           <Spinner label="Chargement des demandes…" />
         ) : requests.length === 0 ? (
@@ -295,7 +303,12 @@ export function AdminDashboard({ me }: { me: MeResponse }) {
         ) : (
           <div className="space-y-3">
             {requests.map((request) => (
-              <AdminRequestCard key={request.id} request={request} onChanged={load} />
+              <AdminRequestCard
+                key={request.id}
+                request={request}
+                onChanged={load}
+                onNotice={setNotice}
+              />
             ))}
           </div>
         )}
